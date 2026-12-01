@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 
-const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const isWindows = process.platform === 'win32'
+const npmCommand = 'npm'
 const commands = [
   ['backend', ['run', 'dev:server']],
   ['frontend', ['run', 'dev:frontend']],
@@ -11,6 +12,9 @@ const children = commands.map(([name, args]) => {
     cwd: process.cwd(),
     env: process.env,
     stdio: 'inherit',
+    // Node 22+ can reject spawning .cmd shims directly on Windows with EINVAL.
+    // These commands and arguments are fixed by this file, so using cmd.exe is safe here.
+    shell: isWindows,
   })
 
   child.on('error', (error) => {
