@@ -7,6 +7,7 @@ import {
   classifyImage,
   isFlatDepthDetected,
   isFlatDepthSuspect,
+  isMotionGeometryRejected,
   isScreenReplayDetected,
   isScreenReplaySuspect,
   isValidCivicClassification,
@@ -14,7 +15,7 @@ import {
 import { consumeAnalysisDraft, createAnalysisDraft } from '../lib/analysisDrafts.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { optionalAuth, requireAuth, allowRoles } from '../middleware/auth.js';
-import { upload } from '../middleware/upload.js';
+import { uploadLiveEvidence } from '../middleware/upload.js';
 import { hydrateIssueAccountability, hydrateIssuesAccountability } from '../services/accountability.js';
 import { syncUser } from '../services/users.js';
 import { config } from '../config.js';
@@ -51,11 +52,21 @@ const lightChallengeSchema = z.object({
     .optional(),
 });
 
-function parseLightChallenge(raw) {
+const motionChallengeSchema = z.object({
+  passed: z.boolean().optional(),
+  instruction: z.enum(['left', 'right', 'closer', 'farther']).optional(),
+  observedDirection: z.string().max(40).optional(),
+  depthStatus: z.string().max(40).optional(),
+  motionScore: z.number().optional(),
+  parallaxVariance: z.number().optional(),
+  summary: z.string().max(400).optional(),
+});
+
+function parseJsonSchema(raw, schema) {
   if (!raw || typeof raw !== 'string') return null;
   try {
     const parsed = JSON.parse(raw);
-    const result = lightChallengeSchema.safeParse(parsed);
+    const result = schema.safeParse(parsed);
     return result.success ? result.data : null;
   } catch {
     return null;
@@ -81,23 +92,30 @@ async function uploadPhoto(file, folder) {
   return path;
 }
 
-router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (req, res) => {
+router.post('/analyze', optionalAuth, uploadLiveEvidence, asyncRoute(async (req, res) => {
   if (!req.file) throw new AppError(400, 'Photo is required');
   const input = analyzeInput.parse(req.body);
-  const lightChallenge = parseLightChallenge(req.body?.lightChallenge);
-  const ai = await classifyImage(req.file, input.description);
+  const lightChallenge = parseJsonSchema(req.body?.lightChallenge, lightChallengeSchema);
+  const motionChallenge = parseJsonSchema(req.body?.motionChallenge, motionChallengeSchema);
+  const ai = await classifyImage(req.file, input.description, {
+    sequenceFiles: req.sequenceFiles,
+    instruction: motionChallenge?.instruction,
+  });
   const draftId = createAnalysisDraft(req.file, ai);
   const isCivicIssue = isValidCivicClassification(ai);
+  const motionRejected = isMotionGeometryRejected(ai, motionChallenge);
   const isScreenReplayBlocked =
     isScreenReplayDetected(ai) ||
     isFlatDepthDetected(ai) ||
+    motionRejected ||
     lightChallenge?.suspicionLevel === 'high';
   const isScreenReplayWarning =
     !isScreenReplayBlocked &&
     (isScreenReplaySuspect(ai) ||
       isFlatDepthSuspect(ai) ||
       lightChallenge?.suspicionLevel === 'suspect' ||
-      lightChallenge?.depthCheck?.depthStatus === 'planar-rigid');
+      lightChallenge?.depthCheck?.depthStatus === 'planar-rigid' ||
+      motionChallenge?.depthStatus === 'planar-rigid');
   const candidates =
     isCivicIssue && !isScreenReplayBlocked ? await nearbyIssues(input.lat, input.lng, ai.category) : [];
   res.json({
@@ -109,13 +127,18 @@ router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (
     screen_replay_confidence: ai.screenReplayConfidence ?? null,
     replay_reason: ai.replayReason || null,
     is_flat_replay: Boolean(ai.isFlatReplay),
+    depth_score: ai.depthScore ?? null,
+    depth_layers: ai.depthLayers || null,
     depth_confidence: ai.depthConfidence ?? null,
     depth_analysis: ai.depthAnalysis || null,
+    motion_geometry_valid: !motionRejected,
+    motion_geometry_reason: ai.motionGeometryReason || motionChallenge?.summary || null,
+    observed_direction: ai.observedDirection || motionChallenge?.observedDirection || null,
     liveness_status: isScreenReplayBlocked
       ? 'blocked'
       : isScreenReplayWarning
         ? 'warning'
-        : lightChallenge?.supported
+        : lightChallenge?.supported || motionChallenge?.passed
           ? 'passed'
           : 'unsupported',
     candidates: candidates.map((item) => ({
@@ -125,10 +148,11 @@ router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (
   });
 }));
 
-router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, res) => {
+router.post('/', optionalAuth, uploadLiveEvidence, asyncRoute(async (req, res) => {
   if (!req.file) throw new AppError(400, 'Photo is required');
   const input = reportInput.parse(req.body);
-  const lightChallenge = parseLightChallenge(req.body?.lightChallenge);
+  const lightChallenge = parseJsonSchema(req.body?.lightChallenge, lightChallengeSchema);
+  const motionChallenge = parseJsonSchema(req.body?.motionChallenge, motionChallengeSchema);
   const recent = unwrap(await supabase.from('reports').select('id').eq('device_hash', input.deviceHash).gte('created_at', new Date(Date.now() - 3_600_000).toISOString()), 'Could not check report limit');
   if (recent.length >= 5) throw new AppError(429, 'Hourly report limit reached');
 
@@ -138,7 +162,10 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
     ai = consumeAnalysisDraft(input.draftId, req.file);
     if (!ai) throw new AppError(409, 'Analysis expired or the photo changed. Analyze the photo again before submitting.');
   } else {
-    ai = await classifyImage(req.file, input.description);
+    ai = await classifyImage(req.file, input.description, {
+      sequenceFiles: req.sequenceFiles,
+      instruction: motionChallenge?.instruction,
+    });
   }
   if (!isValidCivicClassification(ai)) {
     throw new AppError(
@@ -149,13 +176,15 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
   if (
     isScreenReplayDetected(ai) ||
     isFlatDepthDetected(ai) ||
+    isMotionGeometryRejected(ai, motionChallenge) ||
     lightChallenge?.suspicionLevel === 'high'
   ) {
     throw new AppError(
       422,
-      ai.replayReason ||
+      ai.motionGeometryReason ||
+        ai.replayReason ||
         ai.depthAnalysis ||
-        'Screen display or flat 2D replay detected. Please capture a live 3D on-site photo directly rather than pointing the camera at another screen.'
+        'Live 3D scene movement, depth consistency, or screen-replay check failed. Capture a genuine live 3D scene video sequence.'
     );
   }
   if (input.category) ai.category = input.category;

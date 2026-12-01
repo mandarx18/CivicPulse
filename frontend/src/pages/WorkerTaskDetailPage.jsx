@@ -91,7 +91,7 @@ export function WorkerTaskDetailPage() {
   }
 
   const runProofAiCheck = useCallback(
-    async (fileToCheck, locToCheck = proofLocation) => {
+    async (fileToCheck, locToCheck = proofLocation, metaToCheck = captureMeta) => {
       if (!task || !fileToCheck) return
       setAnalyzingProof(true)
       try {
@@ -100,6 +100,7 @@ export function WorkerTaskDetailPage() {
           file: fileToCheck,
           lat: locToCheck?.lat,
           lng: locToCheck?.lng,
+          motionChallenge: metaToCheck?.motionChallenge || null,
           getToken,
           isClerkMode,
         })
@@ -108,7 +109,7 @@ export function WorkerTaskDetailPage() {
         setAnalyzingProof(false)
       }
     },
-    [task, proofLocation, getToken, isClerkMode]
+    [task, proofLocation, captureMeta, getToken, isClerkMode]
   )
 
   const handleSubmitProof = async (event) => {
@@ -117,6 +118,12 @@ export function WorkerTaskDetailPage() {
 
     if (!proofFile) {
       setProofError('Capture a live after-resolution photo using the camera first.')
+      return
+    }
+    if (captureMeta?.livenessCheck?.suspicionLevel === 'high') {
+      setProofError(
+        'Flash screen-reflection spoof detected during live capture. Retake a genuine outdoor live photo.'
+      )
       return
     }
     if (!proofLocation) {
@@ -460,7 +467,7 @@ export function WorkerTaskDetailPage() {
                       setProofAnalysis(null)
                       setProofError('')
                       if (nextFile) {
-                        void runProofAiCheck(nextFile, proofLocation)
+                        void runProofAiCheck(nextFile, proofLocation, nextMeta)
                       }
                     }}
                   />
@@ -513,12 +520,14 @@ export function WorkerTaskDetailPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 font-bold text-navy-900">
                             <Cpu className="h-4 w-4 text-civic-blue" aria-hidden="true" />
-                            AI Before/After Recognition
+                            AI Before/After &amp; Depth Check
                           </span>
                           <button
                             type="button"
                             disabled={analyzingProof}
-                            onClick={() => void runProofAiCheck(proofFile, proofLocation)}
+                            onClick={() =>
+                              void runProofAiCheck(proofFile, proofLocation, captureMeta)
+                            }
                             className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-navy-900 hover:bg-slate-100 disabled:opacity-50 sm:min-h-[32px] sm:px-2.5 sm:py-1"
                           >
                             {analyzingProof ? 'Checking...' : 'Re-Check with AI'}
@@ -528,11 +537,14 @@ export function WorkerTaskDetailPage() {
                         {analyzingProof ? (
                           <div className="flex items-center gap-2 text-slate-600">
                             <Loader2 className="h-4 w-4 animate-spin text-civic-blue" aria-hidden="true" />
-                            <span>Recognizing photo &amp; checking if the issue is really done...</span>
+                            <span>
+                              Analyzing 3s movement sequence, depth geometry &amp; repair state...
+                            </span>
                           </div>
                         ) : proofAnalysis?.ai_available ? (
                           <div
                             className={`rounded-lg border p-3 ${
+                              proofAnalysis.motion_geometry_valid !== false &&
                               proofAnalysis.same_place &&
                               proofAnalysis.issue_resolved &&
                               Number(proofAnalysis.confidence) >= 0.7 &&
@@ -542,16 +554,24 @@ export function WorkerTaskDetailPage() {
                             }`}
                           >
                             <p className="font-extrabold">
-                              {proofAnalysis.same_place &&
-                              proofAnalysis.issue_resolved &&
-                              Number(proofAnalysis.confidence) >= 0.7 &&
-                              (proofAnalysis.gps_distance_m === null || proofAnalysis.gps_distance_m <= 50)
-                                ? 'AI Result: Really Done — Will Mark Resolved'
-                                : 'AI Result: Not Resolved or Mismatch — Will Reopen in Admin'}
+                              {proofAnalysis.motion_geometry_valid === false
+                                ? 'AI Result: 3D Scene / Movement Spoof Detected — Retake'
+                                : proofAnalysis.same_place &&
+                                    proofAnalysis.issue_resolved &&
+                                    Number(proofAnalysis.confidence) >= 0.7 &&
+                                    (proofAnalysis.gps_distance_m === null || proofAnalysis.gps_distance_m <= 50)
+                                  ? 'AI Result: Really Done — Will Mark Resolved'
+                                  : 'AI Result: Not Resolved or Mismatch — Will Reopen in Admin'}
                             </p>
                             {proofAnalysis.detected_scene && (
                               <p className="mt-1">
                                 <strong>AI Recognizes:</strong> {proofAnalysis.detected_scene}
+                              </p>
+                            )}
+                            {proofAnalysis.motion_geometry_reason && (
+                              <p className="mt-1">
+                                <strong>3D Sequence Check:</strong>{' '}
+                                {proofAnalysis.motion_geometry_reason}
                               </p>
                             )}
                             <p className="mt-1 font-mono text-[11px]">

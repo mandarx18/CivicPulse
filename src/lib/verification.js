@@ -9,6 +9,7 @@ export const MIN_PROOF_AI_CONFIDENCE = 0.7;
 export function evaluateResolutionProof({
   ai,
   gpsDistanceMeters,
+  motionChallenge = null,
   maxGpsMeters = MAX_PROOF_GPS_DISTANCE_METERS,
   minConfidence = MIN_PROOF_AI_CONFIDENCE,
 }) {
@@ -20,8 +21,14 @@ export function evaluateResolutionProof({
   const roundedMeters = Number.isFinite(gpsDistanceMeters) ? Math.round(gpsDistanceMeters) : null;
   const aiReason = String(ai?.reason || '').trim();
   const detectedScene = String(ai?.detectedScene || '').trim() || null;
+  const motionValid =
+    motionChallenge?.passed !== false &&
+    ai?.movementDetected !== false &&
+    ai?.matchesInstruction !== false &&
+    ai?.depthConsistencyValid !== false &&
+    ai?.sceneGeometryValid !== false;
 
-  if (photoMatched && locationMatched && issueResolved && confident) {
+  if (motionValid && photoMatched && locationMatched && issueResolved && confident) {
     return {
       verdict: 'verified',
       issueStatus: 'closed',
@@ -29,7 +36,7 @@ export function evaluateResolutionProof({
       taskStatus: 'completed',
       mismatchType: 'none',
       detectedScene,
-      reason: aiReason || 'AI confirmed same location and resolved issue within GPS tolerance.',
+      reason: aiReason || 'AI confirmed same location, 3D scene liveness, and resolved issue within GPS tolerance.',
     };
   }
 
@@ -37,7 +44,14 @@ export function evaluateResolutionProof({
   let mismatchType = 'low_confidence';
   let prefix = '';
 
-  if (!photoMatched && !locationMatched) {
+  if (!motionValid) {
+    mismatchType = 'scene_liveness';
+    prefix = `3D Scene & Movement Verification Failed: ${
+      ai?.motionGeometryReason ||
+      motionChallenge?.summary ||
+      'Live camera movement, depth consistency, or 3D scene geometry check failed.'
+    }`;
+  } else if (!photoMatched && !locationMatched) {
     mismatchType = 'photo_and_location';
     prefix = `Photo & GPS Location Mismatch: Before and after images do not match the same place and worker GPS is ${roundedMeters ?? 'unknown'}m away (> ${maxGpsMeters}m).`;
   } else if (!photoMatched) {

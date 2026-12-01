@@ -1,4 +1,5 @@
 import { apiRequest } from '../api/client'
+import { appendMotionEvidenceToFormData } from './livenessCheck'
 import { ISSUE_CATEGORIES } from './priority'
 
 const STORAGE_KEY = 'civicpulse_citizen_incidents_v1'
@@ -277,6 +278,7 @@ export async function analyzeCitizenReport({
   locationSource,
   description,
   lightChallenge = null,
+  motionChallenge = null,
   getToken,
 }) {
   let apiFailure = null
@@ -294,6 +296,9 @@ export async function analyzeCitizenReport({
     }
     if (lightChallenge) {
       formData.append('lightChallenge', JSON.stringify(lightChallenge))
+    }
+    if (motionChallenge) {
+      appendMotionEvidenceToFormData(formData, motionChallenge)
     }
 
     const data = await apiRequest('/reports/analyze', {
@@ -316,7 +321,8 @@ export async function analyzeCitizenReport({
 
   // Honest degraded mode: never fabricate CLIP confidence or fake AI categories
   const candidates = findLocalDuplicateCandidates(lat, lng, null)
-  const isScreenReplayBlocked = lightChallenge?.suspicionLevel === 'high'
+  const isMotionRejected = motionChallenge?.passed === false
+  const isScreenReplayBlocked = lightChallenge?.suspicionLevel === 'high' || isMotionRejected
   const isScreenReplayWarning = !isScreenReplayBlocked && lightChallenge?.suspicionLevel === 'suspect'
   return {
     source: 'local-degraded',
@@ -326,6 +332,9 @@ export async function analyzeCitizenReport({
     reason: `${apiFailure}. Manual category selection is active (no fabricated AI scores).`,
     is_screen_replay: isScreenReplayBlocked,
     screen_replay_warning: isScreenReplayWarning,
+    motion_geometry_valid: !isMotionRejected,
+    motion_geometry_reason: motionChallenge?.summary || null,
+    observed_direction: motionChallenge?.observedDirection || null,
     candidates,
     ai_available: false,
   }
@@ -342,6 +351,7 @@ export async function submitCitizenReport({
   locationSource,
   description,
   lightChallenge = null,
+  motionChallenge = null,
   getToken,
   isClerkMode,
 }) {
@@ -356,6 +366,7 @@ export async function submitCitizenReport({
     if (description) formData.append('description', description)
     if (accuracy !== null && accuracy !== undefined) formData.append('gpsAccuracy', String(accuracy))
     if (lightChallenge) formData.append('lightChallenge', JSON.stringify(lightChallenge))
+    if (motionChallenge) appendMotionEvidenceToFormData(formData, motionChallenge)
     const data = await apiRequest('/reports', {
       method: 'POST',
       body: formData,

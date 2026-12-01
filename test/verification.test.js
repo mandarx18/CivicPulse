@@ -93,3 +93,27 @@ test('evaluateResolutionProof reopens issue when same place is still unresolved'
   assert.equal(result.uiStatus, 'Reopened');
   assert.equal(result.mismatchType, 'not_resolved');
 });
+
+test('evaluateResolutionProof reopens issue when 3s movement or 3D scene geometry fails', () => {
+  const result = evaluateResolutionProof({
+    ai: {
+      samePlace: true,
+      issueResolved: true,
+      confidence: 0.92,
+      movementDetected: true,
+      matchesInstruction: false,
+      depthConsistencyValid: false,
+      sceneGeometryValid: false,
+      motionGeometryReason: 'Sequence shifts rigidly like a tilted display replay.',
+      reason: 'Fixed surface shown.',
+    },
+    gpsDistanceMeters: 12,
+    motionChallenge: { passed: true, instruction: 'left' },
+  });
+
+  assert.equal(result.verdict, 'suspicious');
+  assert.equal(result.issueStatus, 'reopened');
+  assert.equal(result.uiStatus, 'Reopened');
+  assert.equal(result.mismatchType, 'scene_liveness');
+  assert.match(result.reason, /3D Scene & Movement Verification Failed/);
+});

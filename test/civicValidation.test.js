@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isFlatDepthDetected,
   isFlatDepthSuspect,
+  isMotionGeometryRejected,
   isScreenReplayDetected,
   isScreenReplaySuspect,
   isValidCivicClassification,
@@ -95,4 +96,27 @@ test('isFlatDepthDetected and isFlatDepthSuspect validate AI 3D scene depth flag
   assert.equal(isFlatDepthDetected({ isFlatReplay: true, depthConfidence: 0.48 }), false);
   assert.equal(isFlatDepthSuspect({ isFlatReplay: true, depthConfidence: 0.48 }), true);
   assert.equal(isFlatDepthDetected({ isFlatReplay: false, depthConfidence: 0.92 }), false);
+  assert.equal(isFlatDepthDetected({ depthScore: 18, depthConfidence: 0.55 }), true);
+  assert.equal(isFlatDepthDetected({ isFlatReplay: false, depthScore: 84, depthConfidence: 0.9 }), false);
+});
+
+test('isMotionGeometryRejected enforces 3s movement, depth consistency, and scene geometry checks', () => {
+  assert.equal(isMotionGeometryRejected({ movementDetected: false }), true);
+  assert.equal(isMotionGeometryRejected({ matchesInstruction: false }), true);
+  assert.equal(isMotionGeometryRejected({ depthConsistencyValid: false }), true);
+  assert.equal(isMotionGeometryRejected({ sceneGeometryValid: false }), true);
+  assert.equal(isMotionGeometryRejected({}, { passed: false }), true);
+  assert.equal(
+    isMotionGeometryRejected(
+      {
+        movementDetected: true,
+        matchesInstruction: true,
+        depthConsistencyValid: true,
+        sceneGeometryValid: true,
+      },
+      { passed: true }
+    ),
+    false
+  );
+  assert.equal(isMotionGeometryRejected({}, null), false);
 });

@@ -1,5 +1,6 @@
 import { apiRequest } from '../api/client'
 import { distanceMeters, loadLocalIncidents, saveLocalIncidents } from './citizenStore'
+import { appendMotionEvidenceToFormData } from './livenessCheck'
 import { computePriorityBreakdown } from './priority'
 
 const WORKER_STORAGE_KEY = 'civicpulse_worker_tasks_v1'
@@ -325,11 +326,28 @@ export async function analyzeWorkerProof({
   file,
   lat,
   lng,
+  motionChallenge = null,
   getToken,
   isClerkMode,
 }) {
   if (!file) {
     throw new Error('Capture a live after-resolution photo first.')
+  }
+
+  if (motionChallenge?.passed === false) {
+    return {
+      source: 'local-liveness',
+      ai_available: true,
+      same_place: false,
+      issue_resolved: false,
+      confidence: 0,
+      mismatch_type: 'scene_liveness',
+      motion_geometry_valid: false,
+      motion_geometry_reason: motionChallenge.summary,
+      reason:
+        motionChallenge.summary ||
+        '3-second movement & depth verification failed. Retake live camera sequence.',
+    }
   }
 
   if (isClerkMode && typeof getToken === 'function' && !String(taskId).startsWith('demo-')) {
@@ -339,6 +357,9 @@ export async function analyzeWorkerProof({
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
         formData.append('lat', String(lat))
         formData.append('lng', String(lng))
+      }
+      if (motionChallenge) {
+        appendMotionEvidenceToFormData(formData, motionChallenge)
       }
       const data = await apiRequest(`/worker/tasks/${taskId}/analyze-proof`, {
         method: 'POST',
@@ -354,6 +375,8 @@ export async function analyzeWorkerProof({
       return {
         source: 'local-degraded',
         ai_available: false,
+        motion_geometry_valid: motionChallenge?.passed !== false,
+        motion_geometry_reason: motionChallenge?.summary || null,
         reason: error?.message || 'AI before/after verification could not complete.',
       }
     }
@@ -362,8 +385,10 @@ export async function analyzeWorkerProof({
   return {
     source: 'local-demo',
     ai_available: false,
+    motion_geometry_valid: motionChallenge?.passed !== false,
+    motion_geometry_reason: motionChallenge?.summary || null,
     reason:
-      'Demo task or offline mode: live AI Before/After comparison activates automatically with a signed-in Live Worker task.',
+      'Demo task or offline mode: 3-second movement & parallax passed locally; live AI Before/After comparison activates automatically with a signed-in Live Worker task.',
   }
 }
 
@@ -376,6 +401,7 @@ export async function submitWorkerProof({
   accuracy,
   locationSource,
   notes,
+  motionChallenge = null,
   getToken,
   isClerkMode,
 }) {
@@ -393,6 +419,9 @@ export async function submitWorkerProof({
     formData.append('location_source', locationSource)
     if (notes) {
       formData.append('notes', notes)
+    }
+    if (motionChallenge) {
+      appendMotionEvidenceToFormData(formData, motionChallenge)
     }
     const data = await apiRequest(`/worker/tasks/${taskId}/verify`, {
       method: 'POST',
@@ -427,16 +456,19 @@ export async function submitWorkerProof({
 
   const distM = distanceMeters(target.lat, target.lng, lat, lng)
   const isLocationMismatch = locationSource !== 'gps' || distM > 50 || (accuracy !== null && accuracy > 50)
+  const isMotionRejected = motionChallenge?.passed === false
   const afterPreviewUrl = await fileToPreviewUrl(file)
 
   const verdict = 'Suspicious'
-  const reason = isLocationMismatch
-    ? `Location Mismatch: Proof captured ${distM}m from incident pin (source: ${locationSource.toUpperCase()}${
-        accuracy !== null ? `, ±${accuracy}m` : ''
-      }). Reopened in Admin queue.`
-    : `Live camera & GPS proof captured ${distM}m from incident pin (±${accuracy ?? '?'}m). Backend AI unavailable offline — queued for officer verification.`
+  const reason = isMotionRejected
+    ? `3D Scene & Movement Mismatch: ${motionChallenge.summary || '3-second live camera movement check failed.'} Reopened in Admin queue.`
+    : isLocationMismatch
+      ? `Location Mismatch: Proof captured ${distM}m from incident pin (source: ${locationSource.toUpperCase()}${
+          accuracy !== null ? `, ±${accuracy}m` : ''
+        }). Reopened in Admin queue.`
+      : `Live camera 3s sequence (${motionChallenge?.instructionLabel || 'verified'}) & GPS proof captured ${distM}m from incident pin (±${accuracy ?? '?'}m). Backend AI unavailable offline — queued for officer verification.`
 
-  const nextStatus = isLocationMismatch ? 'Reopened' : 'Verification Pending'
+  const nextStatus = isLocationMismatch || isMotionRejected ? 'Reopened' : 'Verification Pending'
   const evidenceRecord = {
     id: `evd-${Date.now()}`,
     verdict,

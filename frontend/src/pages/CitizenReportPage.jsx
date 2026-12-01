@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -14,6 +14,7 @@ import { CitizenDashboardLayout } from '../components/CitizenDashboardLayout'
 import { LiveCameraUpload } from '../components/LiveCameraUpload'
 import { LiveGpsAttendance } from '../components/LiveGpsAttendance'
 import { useCivicAuth } from '../auth/authContext'
+import { analyzeImageFileScreenForensics } from '../features/livenessCheck'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC } from '../features/priority'
 import { analyzeCitizenReport, submitCitizenReport } from '../features/citizenStore'
 
@@ -45,15 +46,26 @@ export function CitizenReportPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [submittedResult, setSubmittedResult] = useState(null)
+  const [photoForensics, setPhotoForensics] = useState(null)
+  const captureSeqRef = useRef(0)
 
   const handleFileChange = useCallback((nextFile, nextMeta) => {
+    const seq = ++captureSeqRef.current
     setFile(nextFile)
     setCaptureMeta(nextMeta)
+    setPhotoForensics(null)
     // Changing image invalidates existing draft per PRD
     setAnalysisDraft(null)
     setDuplicateChoice(null)
     setSubmitError('')
     setSubmittedResult(null)
+    if (nextFile) {
+      void analyzeImageFileScreenForensics(nextFile).then((result) => {
+        if (captureSeqRef.current === seq) {
+          setPhotoForensics(result)
+        }
+      })
+    }
   }, [])
 
   const handleLocationChange = useCallback((nextLoc) => {
@@ -105,13 +117,22 @@ export function CitizenReportPage() {
         ))
   )
 
+  const isMotionGeometryBlocked = Boolean(
+    (file && captureMeta?.motionChallenge && captureMeta.motionChallenge.passed === false) ||
+      analysisDraft?.motion_geometry_valid === false
+  )
+
   const isScreenReplayBlocked = Boolean(
-    captureMeta?.livenessCheck?.suspicionLevel === 'high' || analysisDraft?.is_screen_replay
+    captureMeta?.livenessCheck?.suspicionLevel === 'high' ||
+      photoForensics?.isFakeScreenPhoto ||
+      analysisDraft?.is_screen_replay ||
+      isMotionGeometryBlocked
   )
 
   const isScreenReplayWarning = Boolean(
     !isScreenReplayBlocked &&
       (captureMeta?.livenessCheck?.suspicionLevel === 'suspect' ||
+        photoForensics?.suspicionLevel === 'suspect' ||
         analysisDraft?.screen_replay_warning)
   )
 
@@ -139,7 +160,9 @@ export function CitizenReportPage() {
     }
     if (isScreenReplayBlocked) {
       setSubmitError(
-        'Screen glare or display replay detected. Retake a genuine on-site live photo without pointing at another screen.'
+        photoForensics?.isFakeScreenPhoto
+          ? photoForensics.summary
+          : 'Screen glare, flat display, or replay detected. Retake a genuine on-site live photo without pointing at another screen.'
       )
       return
     }
@@ -292,7 +315,7 @@ export function CitizenReportPage() {
               <button
                 type="button"
                 onClick={handleAnalyze}
-                disabled={!file || !location || analyzing}
+                disabled={!file || !location || analyzing || photoForensics?.isFakeScreenPhoto}
                 className="cp-btn g mt-4 w-full"
               >
                 {analyzing ? (
@@ -302,6 +325,30 @@ export function CitizenReportPage() {
                 )}
                 {analyzing ? 'Analyzing Photo & 50m Radius...' : 'Analyze Photo & Check Duplicates'}
               </button>
+
+              {photoForensics?.supported && !analysisDraft && (
+                <div
+                  role={photoForensics.isFakeScreenPhoto ? 'alert' : undefined}
+                  className={`mt-3 rounded-xl border-2 p-3 text-xs ${
+                    photoForensics.isFakeScreenPhoto
+                      ? 'border-[#E5392F] bg-[#FEF2F2] text-[#7F1D1D]'
+                      : photoForensics.suspicionLevel === 'suspect'
+                        ? 'border-[#F97316] bg-[#FFF0E3] text-[#7C2D12]'
+                        : 'border-[#0F7A38] bg-[#E6F7EC] text-[#0E1116]'
+                  }`}
+                >
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider">
+                    Citizen Photo Source Check ·{' '}
+                    {photoForensics.isFakeScreenPhoto
+                      ? 'Fake Screen Photo Blocked'
+                      : photoForensics.suspicionLevel === 'suspect'
+                        ? 'Mild Screen Reflection Cues'
+                        : 'Real Outdoor Capture Verified'}{' '}
+                    ({photoForensics.score}/100)
+                  </p>
+                  <p className="mt-1 leading-relaxed">{photoForensics.summary}</p>
+                </div>
+              )}
 
               {(!file || !location) && (
                 <p className="mt-2.5 text-center font-mono text-[11px] text-[#566070]">
@@ -338,17 +385,100 @@ export function CitizenReportPage() {
                     )}
                   </div>
 
-                  {analysisDraft.depth_analysis && (
-                    <div className="rounded-xl border-2 border-[#D9DFE7] bg-[#F8F9FB] p-3 text-xs text-[#0E1116]">
-                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#566070]">
-                        AI 3D Depth &amp; Scene Check
-                        {analysisDraft.depth_confidence !== null &&
-                          analysisDraft.depth_confidence !== undefined &&
-                          ` · Confidence ${Math.round(Number(analysisDraft.depth_confidence) * 100)}%`}
+                  {(analysisDraft.depth_analysis ||
+                    (analysisDraft.depth_score !== null &&
+                      analysisDraft.depth_score !== undefined)) && (() => {
+                    const depthPct =
+                      analysisDraft.depth_score !== null &&
+                      analysisDraft.depth_score !== undefined
+                        ? Math.max(0, Math.min(100, Number(analysisDraft.depth_score)))
+                        : null
+                    const isFlatAi = analysisDraft.is_flat_replay || (depthPct !== null && depthPct <= 30)
+                    return (
+                      <div
+                        className={`rounded-xl border-2 p-3 text-xs ${
+                          isFlatAi
+                            ? 'border-[#E5392F] bg-[#FEF2F2] text-[#7F1D1D]'
+                            : 'border-[#D9DFE7] bg-[#F8F9FB] text-[#0E1116]'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#566070]">
+                            AI Image 3D Depth Detector
+                          </p>
+                          {depthPct !== null && (
+                            <span
+                              className={`rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-bold ${
+                                isFlatAi
+                                  ? 'border-[#E5392F] bg-white text-[#991B1B]'
+                                  : 'border-[#0F7A38] bg-[#E6F7EC] text-[#0F7A38]'
+                              }`}
+                            >
+                              Depth {depthPct}/100 ({isFlatAi ? 'Flat 2D Surface' : '3D Real Depth'})
+                            </span>
+                          )}
+                        </div>
+                        {depthPct !== null && (
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#D9DFE7]">
+                            <div
+                              className={`h-full ${isFlatAi ? 'bg-[#E5392F]' : 'bg-[#15A34A]'}`}
+                              style={{ width: `${depthPct}%` }}
+                            />
+                          </div>
+                        )}
+                        {analysisDraft.depth_layers && (
+                          <p className="mt-1.5 font-mono text-[11px] font-semibold text-[#0E1116]">
+                            Scene Planes: {analysisDraft.depth_layers}
+                          </p>
+                        )}
+                        {analysisDraft.depth_analysis && (
+                          <p className="mt-1 leading-relaxed text-[#3A4352]">
+                            {analysisDraft.depth_analysis}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })()}
+
+                  {analysisDraft.motion_geometry_reason && (
+                    <div
+                      className={`rounded-xl border-2 p-3 text-xs ${
+                        analysisDraft.motion_geometry_valid === false
+                          ? 'border-[#E5392F] bg-[#FEF2F2] text-[#7F1D1D]'
+                          : 'border-[#0F7A38] bg-[#E6F7EC] text-[#0E1116]'
+                      }`}
+                    >
+                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider">
+                        AI Movement &amp; Scene Geometry Verification
+                        {analysisDraft.observed_direction &&
+                          ` · Observed: ${String(analysisDraft.observed_direction).toUpperCase()}`}
                       </p>
-                      <p className="mt-1 leading-relaxed text-[#3A4352]">
-                        {analysisDraft.depth_analysis}
+                      <p className="mt-1 leading-relaxed">
+                        {analysisDraft.motion_geometry_reason}
                       </p>
+                    </div>
+                  )}
+
+                  {photoForensics?.supported && (
+                    <div
+                      className={`rounded-xl border-2 p-3 text-xs ${
+                        photoForensics.isFakeScreenPhoto
+                          ? 'border-[#E5392F] bg-[#FEF2F2] text-[#7F1D1D]'
+                          : photoForensics.suspicionLevel === 'suspect'
+                            ? 'border-[#F97316] bg-[#FFF0E3] text-[#7C2D12]'
+                            : 'border-[#0F7A38] bg-[#E6F7EC] text-[#0E1116]'
+                      }`}
+                    >
+                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider">
+                        Citizen Photo Source Forensics ·{' '}
+                        {photoForensics.isFakeScreenPhoto
+                          ? 'Fake Screen Photo Blocked'
+                          : photoForensics.suspicionLevel === 'suspect'
+                            ? 'Screen Glare Warning'
+                            : 'Genuine Real Scene Verified'}{' '}
+                        (Score {photoForensics.score}/100)
+                      </p>
+                      <p className="mt-1 leading-relaxed">{photoForensics.summary}</p>
                     </div>
                   )}
 
@@ -358,16 +488,22 @@ export function CitizenReportPage() {
                       className="rounded-xl border-2 border-[#E5392F] bg-[#FEF2F2] p-3.5 text-xs text-[#7F1D1D]"
                     >
                       <p className="font-display text-[13px] font-extrabold">
-                        Screen Display Replay Detected — Submission Blocked
+                        {isMotionGeometryBlocked
+                          ? 'Scene Movement / Geometry Check Failed — Submission Blocked'
+                          : 'Screen Display Replay Detected — Submission Blocked'}
                       </p>
                       <p className="mt-1 leading-relaxed">
-                        {analysisDraft?.replay_reason ||
-                          analysisDraft?.depth_analysis ||
-                          captureMeta?.livenessCheck?.summary ||
-                          'Flash reflection, 3D depth, or AI inspection detected a photo of another phone or monitor screen.'}
+                        {photoForensics?.isFakeScreenPhoto
+                          ? photoForensics.summary
+                          : analysisDraft?.motion_geometry_reason ||
+                            analysisDraft?.replay_reason ||
+                            analysisDraft?.depth_analysis ||
+                            captureMeta?.livenessCheck?.summary ||
+                            '3-second camera movement, depth consistency, or AI inspection flagged a non-physical or static scene.'}
                       </p>
                       <p className="mt-2 font-bold text-[#991B1B]">
-                        Retake a genuine on-site live photo directly outdoors to unlock submission.
+                        Retake a genuine 3-second moving live camera sequence directly outdoors to
+                        unlock submission.
                       </p>
                     </div>
                   )}

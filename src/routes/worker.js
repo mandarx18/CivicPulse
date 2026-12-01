@@ -6,13 +6,34 @@ import { verifyResolution } from '../lib/gemini.js';
 import { consumeAnalysisDraft, createAnalysisDraft } from '../lib/analysisDrafts.js';
 import { evaluateResolutionProof } from '../lib/verification.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
-import { upload } from '../middleware/upload.js';
+import { uploadLiveEvidence } from '../middleware/upload.js';
 import { hydrateIssuesAccountability } from '../services/accountability.js';
 import { syncUser } from '../services/users.js';
 import { config } from '../config.js';
 import { randomUUID } from 'node:crypto';
 
 const router = Router();
+
+const motionChallengeSchema = z.object({
+  passed: z.boolean().optional(),
+  instruction: z.enum(['left', 'right', 'closer', 'farther']).optional(),
+  observedDirection: z.string().max(40).optional(),
+  depthStatus: z.string().max(40).optional(),
+  motionScore: z.number().optional(),
+  parallaxVariance: z.number().optional(),
+  summary: z.string().max(400).optional(),
+});
+
+function parseMotionChallenge(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(raw);
+    const result = motionChallengeSchema.safeParse(parsed);
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
 
 router.get('/tasks', asyncRoute(async (req, res) => {
   const worker = await syncUser(req.auth);
@@ -58,21 +79,25 @@ async function loadActiveWorkerTaskWithBefore(taskId, workerId) {
   return { task, beforeFile };
 }
 
-router.post('/tasks/:id/analyze-proof', upload.single('photo'), asyncRoute(async (req, res) => {
+router.post('/tasks/:id/analyze-proof', uploadLiveEvidence, asyncRoute(async (req, res) => {
   if (!req.file) throw new AppError(400, 'After photo is required');
   const input = z.object({
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),
   }).parse(req.body || {});
+  const motionChallenge = parseMotionChallenge(req.body?.motionChallenge);
   const worker = await syncUser(req.auth);
   const { task, beforeFile } = await loadActiveWorkerTaskWithBefore(req.params.id, worker.id);
-  const ai = await verifyResolution(beforeFile, req.file);
+  const ai = await verifyResolution(beforeFile, req.file, {
+    sequenceFiles: req.sequenceFiles,
+    instruction: motionChallenge?.instruction,
+  });
   const draftId = createAnalysisDraft(req.file, ai);
   const hasGps = Number.isFinite(input.lat) && Number.isFinite(input.lng);
   const gpsDistance = hasGps ? distanceMeters(task.issue.lat, task.issue.lng, input.lat, input.lng) : null;
   const outcome = hasGps
-    ? evaluateResolutionProof({ ai, gpsDistanceMeters: gpsDistance })
-    : evaluateResolutionProof({ ai, gpsDistanceMeters: 0 });
+    ? evaluateResolutionProof({ ai, gpsDistanceMeters: gpsDistance, motionChallenge })
+    : evaluateResolutionProof({ ai, gpsDistanceMeters: 0, motionChallenge });
   res.json({
     draft_id: draftId,
     detected_scene: ai.detectedScene || null,
@@ -83,17 +108,20 @@ router.post('/tasks/:id/analyze-proof', upload.single('photo'), asyncRoute(async
     gps_distance_m: gpsDistance !== null ? Math.round(gpsDistance) : null,
     predicted_status: outcome.uiStatus,
     mismatch_type: outcome.mismatchType,
+    motion_geometry_valid: outcome.mismatchType !== 'scene_liveness',
+    motion_geometry_reason: ai.motionGeometryReason || motionChallenge?.summary || null,
     ai_available: true,
   });
 }));
 
-router.post('/tasks/:id/verify', upload.single('photo'), asyncRoute(async (req, res) => {
+router.post('/tasks/:id/verify', uploadLiveEvidence, asyncRoute(async (req, res) => {
   if (!req.file) throw new AppError(400, 'After photo is required');
   const input = z.object({
     lat: z.coerce.number().min(-90).max(90),
     lng: z.coerce.number().min(-180).max(180),
     draftId: z.string().uuid().optional(),
   }).parse(req.body);
+  const motionChallenge = parseMotionChallenge(req.body?.motionChallenge);
   const worker = await syncUser(req.auth);
   const { task, beforeFile } = await loadActiveWorkerTaskWithBefore(req.params.id, worker.id);
   if (task.issue.status !== 'pending_verify') {
@@ -101,9 +129,12 @@ router.post('/tasks/:id/verify', upload.single('photo'), asyncRoute(async (req, 
     await supabase.from('status_history').insert({ issue_id: task.issue_id, changed_by: worker.id, from_status: task.issue.status, to_status: 'pending_verify', note: 'Worker submitted after-photo for AI verification' });
   }
   const cachedAi = input.draftId ? consumeAnalysisDraft(input.draftId, req.file) : null;
-  const ai = cachedAi || (await verifyResolution(beforeFile, req.file));
+  const ai = cachedAi || (await verifyResolution(beforeFile, req.file, {
+    sequenceFiles: req.sequenceFiles,
+    instruction: motionChallenge?.instruction,
+  }));
   const gpsDistance = distanceMeters(task.issue.lat, task.issue.lng, input.lat, input.lng);
-  const outcome = evaluateResolutionProof({ ai, gpsDistanceMeters: gpsDistance });
+  const outcome = evaluateResolutionProof({ ai, gpsDistanceMeters: gpsDistance, motionChallenge });
   const verdict = outcome.verdict;
   const status = outcome.issueStatus;
   const extension = req.file.mimetype.split('/')[1].replace('jpeg', 'jpg');

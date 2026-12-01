@@ -338,7 +338,7 @@ export function LiveCameraUpload({
     const width = Math.round(video.videoWidth * scale)
     const height = Math.round(video.videoHeight * scale)
 
-    // Snapshot clean full-resolution baseline evidence BEFORE triggering the light pulse
+    // Snapshot clean full-resolution baseline picture BEFORE triggering the light pulse
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
