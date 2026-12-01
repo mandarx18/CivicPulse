@@ -5,7 +5,9 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "dev": "node --watch src/server.js",
+    "dev": "node scripts/dev.js",
+    "dev:server": "node --watch src/server.js",
+    "dev:frontend": "npm run dev --prefix frontend -- --host 127.0.0.1",
     "build": "npm run build --prefix frontend",
     "start": "node src/server.js",
     "start:all": "npm run build && npm start",

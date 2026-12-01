@@ -6,6 +6,16 @@ CivicPulse combines a React/Vite citizen application with a Node.js API for civi
 
 Use the single ignored `.env` at the repository root. The production-style command builds React and serves both the website and API from one Express process.
 
+For development, one command starts both watch servers:
+
+```bash
+npm run dev
+```
+
+- Vite frontend: `http://localhost:5173`
+- Express API: `http://localhost:5001/api`
+- Vite automatically proxies `/api` requests to Express.
+
 ```bash
 npm install
 npm install --prefix frontend
