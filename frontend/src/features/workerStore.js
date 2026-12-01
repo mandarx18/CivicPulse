@@ -1,5 +1,5 @@
 import { apiRequest } from '../api/client'
-import { distanceMeters } from './citizenStore'
+import { distanceMeters, loadLocalIncidents, saveLocalIncidents } from './citizenStore'
 import { computePriorityBreakdown } from './priority'
 
 const WORKER_STORAGE_KEY = 'civicpulse_worker_tasks_v1'
@@ -275,7 +275,18 @@ export async function startWorkerTask({ taskId, getToken, isClerkMode }) {
     }
   })
   saveLocalWorkerTasks(updated)
-  return enrichTaskPriority(updated.find((t) => t.id === taskId))
+  const updatedTask = updated.find((t) => t.id === taskId)
+  if (updatedTask) {
+    const citizenItems = loadLocalIncidents()
+    saveLocalIncidents(
+      citizenItems.map((c) =>
+        c.id === taskId
+          ? { ...c, status: updatedTask.status, updated_at: updatedTask.updated_at, events: updatedTask.events }
+          : c
+      )
+    )
+  }
+  return enrichTaskPriority(updatedTask)
 }
 
 export async function submitWorkerProof({
@@ -364,6 +375,23 @@ export async function submitWorkerProof({
   })
 
   saveLocalWorkerTasks(updated)
+  const updatedTask = updated.find((t) => t.id === taskId)
+  if (updatedTask) {
+    const citizenItems = loadLocalIncidents()
+    saveLocalIncidents(
+      citizenItems.map((c) =>
+        c.id === taskId
+          ? {
+              ...c,
+              status: updatedTask.status,
+              updated_at: updatedTask.updated_at,
+              evidence: updatedTask.evidence,
+              events: updatedTask.events,
+            }
+          : c
+      )
+    )
+  }
   return {
     source: 'local-demo',
     evidence_id: evidenceRecord.id,

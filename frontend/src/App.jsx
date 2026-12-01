@@ -5,7 +5,8 @@ import { CitizenReportPage } from './pages/CitizenReportPage'
 import { CitizenIssuesPage } from './pages/CitizenIssuesPage'
 import { WorkerTasksPage } from './pages/WorkerTasksPage'
 import { WorkerTaskDetailPage } from './pages/WorkerTaskDetailPage'
-import { PortalStubPage } from './pages/PortalStubPage'
+import { AdminIssuesPage } from './pages/AdminIssuesPage'
+import { AdminWorkersPage } from './pages/AdminWorkersPage'
 
 export default function App() {
   return (
@@ -19,21 +20,14 @@ export default function App() {
       <Route path="/my-issues" element={<CitizenIssuesPage />} />
       <Route path="/issues/:id" element={<CitizenIssuesPage />} />
 
-      {/* Field Worker Dashboard */}
+      {/* Two-page Field Worker Dashboard */}
       <Route path="/worker" element={<WorkerTasksPage />} />
       <Route path="/worker/tasks/:id" element={<WorkerTaskDetailPage />} />
 
-      <Route
-        path="/admin"
-        element={
-          <PortalStubPage
-            title="Ward Officer Triage Console"
-            routePath="/admin"
-            requiredRole="officer"
-            summary="40:30:30 ranked priority queue, single-marker Leaflet map, severity/category override controls, department & crew assignment, and evidence review."
-          />
-        }
-      />
+      {/* Two-page Admin / Ward Officer Dashboard */}
+      <Route path="/admin" element={<AdminIssuesPage />} />
+      <Route path="/admin/workers" element={<AdminWorkersPage />} />
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
