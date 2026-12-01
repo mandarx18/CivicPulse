@@ -20,20 +20,71 @@ const schema = z.object({
   CRON_SECRET: z.string().min(16).optional().default('')
 });
 
-const parsed = schema.safeParse(process.env);
+function toOrigin(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    return new URL(withProto).origin;
+  } catch {
+    return null;
+  }
+}
+
+export function buildAllowedOrigins({
+  frontendOrigin,
+  authorizedPartiesRaw = '',
+  vercelOrigins = [],
+} = {}) {
+  const origins = new Set();
+  for (const part of String(authorizedPartiesRaw).split(',')) {
+    const origin = toOrigin(part);
+    if (origin) origins.add(origin);
+  }
+  const normalizedFrontend = toOrigin(frontendOrigin);
+  if (normalizedFrontend) origins.add(normalizedFrontend);
+  for (const host of vercelOrigins) {
+    const origin = toOrigin(host);
+    if (origin) origins.add(origin);
+  }
+  return [...origins];
+}
+
+const resolvedEnv = {
+  ...process.env,
+  FRONTEND_ORIGIN:
+    process.env.FRONTEND_ORIGIN ||
+    toOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    toOrigin(process.env.VERCEL_URL),
+};
+
+const parsed = schema.safeParse(resolvedEnv);
 if (!parsed.success) {
   console.error('Invalid environment configuration:', z.prettifyError(parsed.error));
   process.exit(1);
 }
 
+const authorizedParties = buildAllowedOrigins({
+  frontendOrigin: parsed.data.FRONTEND_ORIGIN,
+  authorizedPartiesRaw: parsed.data.CLERK_AUTHORIZED_PARTIES,
+  vercelOrigins: [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_URL,
+  ],
+});
+
 export const config = {
   ...parsed.data,
-  authorizedParties: parsed.data.CLERK_AUTHORIZED_PARTIES.split(',').map((v) => v.trim()),
+  authorizedParties,
   isProduction: parsed.data.NODE_ENV === 'production'
 };
 
 export function isAllowedOrigin(origin) {
-  if (!origin || config.authorizedParties.includes(origin)) return true;
+  if (!origin) return true;
+  const normalized = toOrigin(origin);
+  if (normalized && config.authorizedParties.includes(normalized)) return true;
   if (config.isProduction) return false;
 
   try {

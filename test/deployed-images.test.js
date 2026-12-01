@@ -3,7 +3,26 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { ZodError } from 'zod';
 import { restoreVercelUrl } from '../api/index.js';
+import { buildAllowedOrigins } from '../src/config.js';
 import { createShareRouter } from '../src/routes/share.js';
+
+test('buildAllowedOrigins normalizes frontend and Vercel preview/production origins', () => {
+  const origins = buildAllowedOrigins({
+    frontendOrigin: 'https://civicpulses.vercel.app/',
+    authorizedPartiesRaw: 'http://localhost:5173, https://civicpulses.vercel.app',
+    vercelOrigins: [
+      'civicpulses.vercel.app',
+      'civicpulses-git-main-team.vercel.app',
+      undefined,
+    ],
+  });
+
+  assert.deepEqual(origins, [
+    'http://localhost:5173',
+    'https://civicpulses.vercel.app',
+    'https://civicpulses-git-main-team.vercel.app',
+  ]);
+});
 
 test('restoreVercelUrl preserves multi-segment Vercel rewrite paths and query strings', () => {
   assert.equal(

@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rateLimit } from 'express-rate-limit';
@@ -20,6 +21,7 @@ import { flagOverdueIssues } from './jobs/overdueIssuesJob.js';
 export const app = express();
 const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const frontendDirectory = path.join(rootDirectory, 'frontend', 'dist');
+const frontendIndexPath = path.join(frontendDirectory, 'index.html');
 app.set('trust proxy', 1);
 app.use(helmet({
   contentSecurityPolicy: false,
@@ -56,8 +58,15 @@ app.use('/share', shareRouter);
 app.use('/api/share', shareRouter);
 
 app.use('/api', (_req, _res, next) => next(new AppError(404, 'API route not found')));
-app.use(express.static(frontendDirectory));
-app.use((_req, res) => res.sendFile(path.join(frontendDirectory, 'index.html')));
+if (fs.existsSync(frontendDirectory)) {
+  app.use(express.static(frontendDirectory));
+}
+app.use((_req, res, next) => {
+  if (fs.existsSync(frontendIndexPath)) {
+    return res.sendFile(frontendIndexPath);
+  }
+  return next(new AppError(404, 'Route not found'));
+});
 app.use((error, _req, res, _next) => {
   const status = error instanceof ZodError ? 400 : (error.status || 500);
   const message = error instanceof ZodError ? 'Invalid request data' : error.message;
