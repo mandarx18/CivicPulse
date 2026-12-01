@@ -1,4 +1,5 @@
 import { apiRequest } from '../api/client'
+import { buildDegradedAnalysis } from './degradedAnalysis'
 import { ISSUE_CATEGORIES } from './priority'
 
 const STORAGE_KEY = 'civicpulse_citizen_incidents_v1'
@@ -312,15 +313,7 @@ export async function analyzeCitizenReport({
 
   // Honest degraded mode: never fabricate CLIP confidence or fake AI categories
   const candidates = findLocalDuplicateCandidates(lat, lng, null)
-  return {
-    source: 'local-degraded',
-    draft_id: `local_draft_${Date.now()}`,
-    category: null,
-    severity_suggestion: 3,
-    reason: `${apiFailure}. Manual category selection is active (no fabricated AI scores).`,
-    candidates,
-    ai_available: false,
-  }
+  return buildDegradedAnalysis({ apiFailure, candidates })
 }
 
 export async function submitCitizenReport({

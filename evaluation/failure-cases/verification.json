@@ -1,0 +1,38 @@
+{
+  "model": "gemini-flash-lite-latest",
+  "total": 2,
+  "passed": 2,
+  "failed": 0,
+  "results": [
+    {
+      "id": "unchanged-same-photo",
+      "expected": {
+        "samePlace": true,
+        "issueResolved": false
+      },
+      "prediction": {
+        "samePlace": true,
+        "issueResolved": false,
+        "confidence": 1,
+        "reason": "The before and after images are identical and show the pothole has not been repaired."
+      },
+      "passed": true,
+      "latencyMs": 3229
+    },
+    {
+      "id": "unrelated-after-photo",
+      "expected": {
+        "samePlace": false,
+        "issueResolved": false
+      },
+      "prediction": {
+        "samePlace": false,
+        "issueResolved": false,
+        "confidence": 1,
+        "reason": "The before photo shows cracked asphalt with a pothole, while the after photo shows an indoor living room filled with houseplants. These are completely different locations."
+      },
+      "passed": true,
+      "latencyMs": 1453
+    }
+  ]
+}
