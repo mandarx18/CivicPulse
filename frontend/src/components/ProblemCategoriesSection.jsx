@@ -1,5 +1,6 @@
 import {
   AlertOctagon,
+  AlertTriangle,
   Construction,
   CopyCheck,
   Droplets,
@@ -7,6 +8,7 @@ import {
   MapPinned,
   Navigation,
   Trash2,
+  Waves,
 } from 'lucide-react'
 import { ISSUE_CATEGORIES } from '../features/priority'
 
@@ -16,8 +18,8 @@ const CATEGORY_ICONS = {
   illegal_dumping: AlertOctagon,
   waterlogging: Droplets,
   streetlight: Lightbulb,
-  road_damage: Construction,
-  sewage: Droplets,
+  road_damage: AlertTriangle,
+  sewage: Waves,
 }
 
 export function ProblemCategoriesSection() {
@@ -39,10 +41,10 @@ export function ProblemCategoriesSection() {
         </div>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-12">
-          {/* Four core municipal categories */}
+          {/* Core municipal categories */}
           <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
             {ISSUE_CATEGORIES.map((category) => {
-              const Icon = CATEGORY_ICONS[category.id] || AlertOctagon
+              const Icon = CATEGORY_ICONS[category.id] || AlertTriangle
               return (
                 <article
                   key={category.id}
