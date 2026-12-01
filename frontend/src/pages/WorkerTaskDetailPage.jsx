@@ -112,17 +112,69 @@ export function WorkerTaskDetailPage() {
     [task, proofLocation, captureMeta, getToken, isClerkMode]
   )
 
+  const isProofAiPassed = Boolean(
+    proofAnalysis?.ai_available &&
+      proofAnalysis.motion_geometry_valid !== false &&
+      proofAnalysis.same_place &&
+      proofAnalysis.issue_resolved &&
+      Number(proofAnalysis.confidence) >= 0.7 &&
+      (proofAnalysis.gps_distance_m === null || proofAnalysis.gps_distance_m <= 50)
+  )
+
+  const isProofAiBlocked = Boolean(
+    captureMeta?.livenessCheck?.suspicionLevel === 'high' ||
+      (proofAnalysis?.ai_available && !isProofAiPassed) ||
+      proofAnalysis?.source === 'local-degraded'
+  )
+
+  const proofBlockDetail = (() => {
+    if (!isProofAiBlocked) return ''
+    if (captureMeta?.livenessCheck?.suspicionLevel === 'high') {
+      return 'Screen Reflection Detected'
+    }
+    if (proofAnalysis?.source === 'local-degraded') {
+      return proofAnalysis.reason || 'AI Verification Service Error'
+    }
+    const mt = proofAnalysis?.mismatch_type
+    const gpsOut =
+      proofAnalysis?.gps_distance_m !== null &&
+      proofAnalysis?.gps_distance_m !== undefined &&
+      proofAnalysis.gps_distance_m > 50
+    if (proofAnalysis?.motion_geometry_valid === false || mt === 'scene_liveness') {
+      return '3D Scene / Movement Spoof Detected'
+    }
+    if (mt === 'photo_and_location' || (!proofAnalysis?.same_place && gpsOut)) {
+      return 'Photo & GPS Location Mismatch'
+    }
+    if (mt === 'photo' || !proofAnalysis?.same_place) {
+      return 'Photo Mismatch (Wrong Location / Unrelated Scene)'
+    }
+    if (mt === 'location' || gpsOut) {
+      return `GPS Location Mismatch (${proofAnalysis.gps_distance_m}m > 50m)`
+    }
+    if (mt === 'not_resolved' || !proofAnalysis?.issue_resolved) {
+      return 'Issue Not Resolved Yet'
+    }
+    if (mt === 'low_confidence' || Number(proofAnalysis?.confidence) < 0.7) {
+      return `Low AI Confidence (${Math.round(Number(proofAnalysis?.confidence || 0) * 100)}%)`
+    }
+    return 'AI Verification Error'
+  })()
+
   const handleSubmitProof = async (event) => {
     event.preventDefault()
-    if (!task || submittingProof) return
+    if (!task || submittingProof || analyzingProof) return
 
     if (!proofFile) {
       setProofError('Capture a live after-resolution photo using the camera first.')
       return
     }
-    if (captureMeta?.livenessCheck?.suspicionLevel === 'high') {
+    if (isProofAiBlocked) {
       setProofError(
-        'Flash screen-reflection spoof detected during live capture. Retake a genuine outdoor live photo.'
+        captureMeta?.livenessCheck?.suspicionLevel === 'high'
+          ? 'Flash screen-reflection spoof detected during live capture. Retake a genuine outdoor live photo.'
+          : proofAnalysis?.reason ||
+              'AI detected a mismatch, unresolved hazard, or verification error. Retake a valid on-site photo and re-check with AI to unlock submission.'
       )
       return
     }
@@ -537,31 +589,23 @@ export function WorkerTaskDetailPage() {
                         {analyzingProof ? (
                           <div className="flex items-center gap-2 text-slate-600">
                             <Loader2 className="h-4 w-4 animate-spin text-civic-blue" aria-hidden="true" />
-                            <span>
-                              Analyzing 3s movement sequence, depth geometry &amp; repair state...
-                            </span>
+                            <span>Recognizing photo &amp; checking before/after scene match...</span>
                           </div>
                         ) : proofAnalysis?.ai_available ? (
                           <div
+                            role={!isProofAiPassed ? 'alert' : undefined}
                             className={`rounded-lg border p-3 ${
-                              proofAnalysis.motion_geometry_valid !== false &&
-                              proofAnalysis.same_place &&
-                              proofAnalysis.issue_resolved &&
-                              Number(proofAnalysis.confidence) >= 0.7 &&
-                              (proofAnalysis.gps_distance_m === null || proofAnalysis.gps_distance_m <= 50)
+                              isProofAiPassed
                                 ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
                                 : 'border-red-300 bg-red-50 text-red-950'
                             }`}
                           >
                             <p className="font-extrabold">
                               {proofAnalysis.motion_geometry_valid === false
-                                ? 'AI Result: 3D Scene / Movement Spoof Detected — Retake'
-                                : proofAnalysis.same_place &&
-                                    proofAnalysis.issue_resolved &&
-                                    Number(proofAnalysis.confidence) >= 0.7 &&
-                                    (proofAnalysis.gps_distance_m === null || proofAnalysis.gps_distance_m <= 50)
-                                  ? 'AI Result: Really Done — Will Mark Resolved'
-                                  : 'AI Result: Not Resolved or Mismatch — Will Reopen in Admin'}
+                                ? 'AI Result: 3D Scene / Movement Spoof Detected — Submission Blocked'
+                                : isProofAiPassed
+                                  ? 'AI Result: Really Done — Ready to Mark Resolved'
+                                  : 'AI Result: Error or Mismatch Detected — Submission Blocked'}
                             </p>
                             {proofAnalysis.detected_scene && (
                               <p className="mt-1">
@@ -578,6 +622,22 @@ export function WorkerTaskDetailPage() {
                               Same Place: {proofAnalysis.same_place ? 'Yes' : 'No'} · Issue Done:{' '}
                               {proofAnalysis.issue_resolved ? 'Yes' : 'No'} · Confidence:{' '}
                               {Math.round(Number(proofAnalysis.confidence || 0) * 100)}%
+                            </p>
+                            <p className="mt-1 leading-relaxed">{proofAnalysis.reason}</p>
+                            {!isProofAiPassed && (
+                              <p className="mt-2 font-bold text-red-900">
+                                Submission is blocked. Capture a valid after-resolution photo at the
+                                issue site and re-check with AI.
+                              </p>
+                            )}
+                          </div>
+                        ) : proofAnalysis?.source === 'local-degraded' ? (
+                          <div
+                            role="alert"
+                            className="rounded-lg border border-red-300 bg-red-50 p-3 text-red-950"
+                          >
+                            <p className="font-extrabold">
+                              AI Verification Error — Submission Blocked
                             </p>
                             <p className="mt-1 leading-relaxed">{proofAnalysis.reason}</p>
                           </div>
@@ -614,15 +674,23 @@ export function WorkerTaskDetailPage() {
 
                     <button
                       type="submit"
-                      disabled={submittingProof}
-                      className="mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-navy-800 disabled:opacity-60"
+                      disabled={submittingProof || analyzingProof || isProofAiBlocked}
+                      className="mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-center text-sm font-bold text-white shadow-xs transition-colors hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {submittingProof ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      {submittingProof || analyzingProof ? (
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                       ) : (
-                        <Send className="h-4 w-4" aria-hidden="true" />
+                        <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
                       )}
-                      {submittingProof ? 'Submitting Proof...' : 'Submit Live Proof-of-Resolution'}
+                      <span>
+                        {submittingProof
+                          ? 'Submitting Proof...'
+                          : analyzingProof
+                            ? 'Checking AI Verification...'
+                            : isProofAiBlocked
+                              ? `Submission Blocked — ${proofBlockDetail}`
+                              : 'Submit Live Proof-of-Resolution'}
+                      </span>
                     </button>
                   </div>
                 </div>
