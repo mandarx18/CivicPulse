@@ -1729,11 +1729,45 @@
 }
 
 @media (max-width: 680px) {
+  .cp-landing .nav .wrap {
+    height: 62px;
+    gap: 10px;
+  }
+  .cp-landing .logo {
+    font-size: 15.5px;
+    gap: 8px;
+  }
+  .cp-landing .logo i {
+    width: 32px;
+    height: 32px;
+  }
+  .cp-landing .logo small {
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+  }
+  .cp-landing .navcta {
+    gap: 6px;
+  }
+  .cp-landing .navcta .btn.sm {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+  .cp-landing .hero {
+    padding-block: 36px 48px;
+  }
+  .cp-landing .hero .lead {
+    font-size: 16.5px;
+    margin-top: 18px;
+  }
+  .cp-landing .trust {
+    margin-top: 38px;
+  }
   .cp-landing section {
-    padding-block: 72px;
+    padding-block: 60px;
   }
   .cp-landing .cta {
-    padding-block: 64px;
+    padding-block: 56px;
   }
   .cp-landing .igrid,
   .cp-landing .portals,
@@ -1741,8 +1775,12 @@
   .cp-landing .trust {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cp-landing .navcta .g {
-    display: none;
+  .cp-landing .city-stage {
+    height: clamp(300px, 72vw, 390px);
+  }
+  .cp-landing .legend button {
+    height: 38px;
+    padding: 0 11px;
   }
   .cp-landing .pop {
     left: 8px;
@@ -1757,6 +1795,13 @@
   .cp-landing .trk,
   .cp-landing .sim {
     padding: 20px;
+  }
+  .cp-landing .score b {
+    font-size: clamp(48px, 14vw, 68px);
+  }
+  .cp-landing .tline div {
+    flex-wrap: wrap;
+    gap: 4px 10px;
   }
   .cp-landing .cand {
     flex-wrap: wrap;
@@ -1779,5 +1824,31 @@
   .cp-landing .trk,
   .cp-landing .grp {
     box-shadow: 5px 5px 0 var(--ink);
+  }
+}
+
+@media (max-width: 480px) {
+  .cp-landing .wrap {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+  }
+  .cp-landing .logo small {
+    display: none;
+  }
+  .cp-landing .hcta .btn,
+  .cp-landing .rcta .btn,
+  .cp-landing .ctab .row .btn {
+    width: 100%;
+  }
+  .cp-landing .srch {
+    flex-direction: column;
+  }
+  .cp-landing .srch input,
+  .cp-landing .srch .btn {
+    width: 100%;
+  }
+  .cp-landing .fg {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
   }
 }

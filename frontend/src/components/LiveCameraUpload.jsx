@@ -195,6 +195,10 @@ export function LiveCameraUpload({
     let usedTorch = false
     let wakeLock = null
     let countdownId = null
+    let enteredFullscreen = false
+    const rootStyle = typeof document !== 'undefined' ? document.documentElement.style : null
+    const prevRootBg = rootStyle ? rootStyle.backgroundColor : ''
+    const prevRootFilter = rootStyle ? rootStyle.filter : ''
 
     const startTime = performance.now()
     setFlashSecondsLeft(FLASH_HOLD_SECONDS)
@@ -224,6 +228,23 @@ export function LiveCameraUpload({
       }
 
       if (!usedTorch) {
+        // Maximize display emission to 100% pure white pixels across the entire viewport (no OS prompt)
+        if (
+          typeof document !== 'undefined' &&
+          !document.fullscreenElement &&
+          document.documentElement?.requestFullscreen
+        ) {
+          try {
+            await document.documentElement.requestFullscreen()
+            enteredFullscreen = true
+          } catch {
+            // Continue smoothly if fullscreen is blocked by browser context
+          }
+        }
+        if (rootStyle) {
+          rootStyle.backgroundColor = '#ffffff'
+          rootStyle.filter = 'brightness(1.25) contrast(1.05)'
+        }
         setScreenFlashActive(true)
         await waitForSettledVideoFrames(video, 4, 280)
       }
@@ -269,6 +290,22 @@ export function LiveCameraUpload({
       }
     } finally {
       if (countdownId) clearInterval(countdownId)
+      if (rootStyle) {
+        rootStyle.backgroundColor = prevRootBg
+        rootStyle.filter = prevRootFilter
+      }
+      if (
+        enteredFullscreen &&
+        typeof document !== 'undefined' &&
+        document.fullscreenElement &&
+        document.exitFullscreen
+      ) {
+        try {
+          await document.exitFullscreen()
+        } catch {
+          // Ignore fullscreen exit error
+        }
+      }
       if (wakeLock?.release) {
         try {
           await wakeLock.release()

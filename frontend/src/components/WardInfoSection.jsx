@@ -114,7 +114,7 @@ export function WardInfoSection({
                   type="button"
                   onClick={openForm}
                   disabled={busy}
-                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-100 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-100 disabled:opacity-50 sm:min-h-[38px]"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   Edit
@@ -124,7 +124,7 @@ export function WardInfoSection({
                     type="button"
                     onClick={() => setConfirmingDelete(true)}
                     disabled={busy}
-                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 sm:min-h-[38px]"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Delete
@@ -135,7 +135,7 @@ export function WardInfoSection({
                       type="button"
                       onClick={handleDelete}
                       disabled={busy}
-                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50 sm:min-h-[38px]"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       {busy ? 'Deleting...' : 'Confirm Delete'}
@@ -144,7 +144,7 @@ export function WardInfoSection({
                       type="button"
                       onClick={() => setConfirmingDelete(false)}
                       disabled={busy}
-                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:min-h-[38px]"
                     >
                       Cancel
                     </button>
@@ -155,7 +155,7 @@ export function WardInfoSection({
               <button
                 type="button"
                 onClick={openForm}
-                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-navy-800"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-navy-800 sm:min-h-[38px]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add Ward Info
@@ -291,7 +291,7 @@ export function WardInfoSection({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white hover:bg-navy-800 disabled:opacity-60"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white hover:bg-navy-800 disabled:opacity-60 sm:min-h-[40px]"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               {busy ? 'Saving...' : 'Save'}
@@ -300,7 +300,7 @@ export function WardInfoSection({
               type="button"
               onClick={handleCancel}
               disabled={busy}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60 sm:min-h-[40px]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Cancel

@@ -144,7 +144,7 @@ export function analyzeFlashSpecularDelta({
   const isHighGlare =
     !isGlobalExposureShift &&
     strongRatio >= 0.004 &&
-    strongRatio <= 0.18 &&
+    strongRatio <= 0.35 &&
     strongCohesion >= 0.58 &&
     strongMeanDelta - Math.max(0, medianDelta) >= 35
 
@@ -152,7 +152,7 @@ export function analyzeFlashSpecularDelta({
     !isHighGlare &&
     !isGlobalExposureShift &&
     mildRatio >= 0.004 &&
-    mildRatio <= 0.18 &&
+    mildRatio <= 0.35 &&
     mildCohesion >= 0.52 &&
     mildMeanDelta - Math.max(0, medianDelta) >= 28
 

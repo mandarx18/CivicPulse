@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Cpu,
   ExternalLink,
   Loader2,
   MapPin,
@@ -23,6 +24,7 @@ import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC } from '../features/priority'
 import { distanceMeters } from '../features/citizenStore'
 import {
+  analyzeWorkerProof,
   fetchWorkerTasks,
   startWorkerTask,
   submitWorkerProof,
@@ -52,6 +54,8 @@ export function WorkerTaskDetailPage() {
   const [captureMeta, setCaptureMeta] = useState(null)
   const [proofLocation, setProofLocation] = useState(null)
   const [proofNotes, setProofNotes] = useState('')
+  const [analyzingProof, setAnalyzingProof] = useState(false)
+  const [proofAnalysis, setProofAnalysis] = useState(null)
   const [submittingProof, setSubmittingProof] = useState(false)
   const [proofError, setProofError] = useState('')
   const [proofResult, setProofResult] = useState(null)
@@ -86,6 +90,27 @@ export function WorkerTaskDetailPage() {
     }
   }
 
+  const runProofAiCheck = useCallback(
+    async (fileToCheck, locToCheck = proofLocation) => {
+      if (!task || !fileToCheck) return
+      setAnalyzingProof(true)
+      try {
+        const analysis = await analyzeWorkerProof({
+          taskId: task.id,
+          file: fileToCheck,
+          lat: locToCheck?.lat,
+          lng: locToCheck?.lng,
+          getToken,
+          isClerkMode,
+        })
+        setProofAnalysis(analysis)
+      } finally {
+        setAnalyzingProof(false)
+      }
+    },
+    [task, proofLocation, getToken, isClerkMode]
+  )
+
   const handleSubmitProof = async (event) => {
     event.preventDefault()
     if (!task || submittingProof) return
@@ -104,6 +129,7 @@ export function WorkerTaskDetailPage() {
     try {
       const result = await submitWorkerProof({
         taskId: task.id,
+        draftId: proofAnalysis?.draft_id || null,
         file: proofFile,
         lat: proofLocation.lat,
         lng: proofLocation.lng,
@@ -116,6 +142,7 @@ export function WorkerTaskDetailPage() {
       setProofResult(result)
       setProofFile(null)
       setCaptureMeta(null)
+      setProofAnalysis(null)
       setProofNotes('')
       setTask((current) => current ? {
         ...current,
@@ -123,6 +150,11 @@ export function WorkerTaskDetailPage() {
         evidence: {
           verdict: result.verdict,
           reason: result.reason,
+          detected_scene: result.detected_scene,
+          same_place: result.same_place,
+          issue_resolved: result.issue_resolved,
+          confidence: result.confidence,
+          mismatchType: result.mismatchType,
           after_image_url: result.after_image_url,
           distance_from_incident_m: result.distance_from_incident_m,
         },
@@ -162,7 +194,7 @@ export function WorkerTaskDetailPage() {
       ) : (
         <div className="space-y-6">
           {/* Header Banner */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:flex-row lg:items-center">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:flex-row lg:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm font-extrabold text-civic-blue">
@@ -236,7 +268,7 @@ export function WorkerTaskDetailPage() {
                   href={`https://www.openstreetmap.org/?mlat=${task.lat}&mlon=${task.lng}#map=17/${task.lat}/${task.lng}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-50 sm:min-h-[38px] sm:w-auto"
                 >
                   Open Directions
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -345,16 +377,31 @@ export function WorkerTaskDetailPage() {
           {proofResult && (
             <div
               role="status"
-              className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-emerald-950"
+              className={`rounded-2xl border p-5 ${
+                proofResult.status === 'Resolved'
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                  : proofResult.status === 'Reopened'
+                    ? 'border-red-300 bg-red-50 text-red-950'
+                    : 'border-amber-300 bg-amber-50 text-amber-950'
+              }`}
             >
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" aria-hidden="true" />
+                {proofResult.status === 'Reopened' ? (
+                  <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" aria-hidden="true" />
+                )}
                 <div>
                   <p className="text-sm font-extrabold">
                     Proof-of-Resolution Submitted — Status: {proofResult.status}
                   </p>
+                  {proofResult.detected_scene && (
+                    <p className="mt-1 text-xs font-semibold">
+                      AI Recognized: {proofResult.detected_scene}
+                    </p>
+                  )}
                   <p className="mt-1 text-xs leading-relaxed">
-                    Advisory Verdict: <strong>{proofResult.verdict}</strong> · Distance from
+                    AI Verdict: <strong>{proofResult.verdict}</strong> · Distance from
                     incident pin: <strong>{proofResult.distance_from_incident_m}m</strong>.{' '}
                     {proofResult.reason}
                   </p>
@@ -410,7 +457,11 @@ export function WorkerTaskDetailPage() {
                     onChange={(nextFile, nextMeta) => {
                       setProofFile(nextFile)
                       setCaptureMeta(nextMeta)
+                      setProofAnalysis(null)
                       setProofError('')
+                      if (nextFile) {
+                        void runProofAiCheck(nextFile, proofLocation)
+                      }
                     }}
                   />
                   <LiveGpsAttendance
@@ -457,6 +508,65 @@ export function WorkerTaskDetailPage() {
                       </div>
                     </div>
 
+                    {proofFile && (
+                      <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-navy-900">
+                            <Cpu className="h-4 w-4 text-civic-blue" aria-hidden="true" />
+                            AI Before/After Recognition
+                          </span>
+                          <button
+                            type="button"
+                            disabled={analyzingProof}
+                            onClick={() => void runProofAiCheck(proofFile, proofLocation)}
+                            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-navy-900 hover:bg-slate-100 disabled:opacity-50 sm:min-h-[32px] sm:px-2.5 sm:py-1"
+                          >
+                            {analyzingProof ? 'Checking...' : 'Re-Check with AI'}
+                          </button>
+                        </div>
+
+                        {analyzingProof ? (
+                          <div className="flex items-center gap-2 text-slate-600">
+                            <Loader2 className="h-4 w-4 animate-spin text-civic-blue" aria-hidden="true" />
+                            <span>Recognizing photo &amp; checking if the issue is really done...</span>
+                          </div>
+                        ) : proofAnalysis?.ai_available ? (
+                          <div
+                            className={`rounded-lg border p-3 ${
+                              proofAnalysis.same_place &&
+                              proofAnalysis.issue_resolved &&
+                              Number(proofAnalysis.confidence) >= 0.7 &&
+                              (proofAnalysis.gps_distance_m === null || proofAnalysis.gps_distance_m <= 50)
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                                : 'border-red-300 bg-red-50 text-red-950'
+                            }`}
+                          >
+                            <p className="font-extrabold">
+                              {proofAnalysis.same_place &&
+                              proofAnalysis.issue_resolved &&
+                              Number(proofAnalysis.confidence) >= 0.7 &&
+                              (proofAnalysis.gps_distance_m === null || proofAnalysis.gps_distance_m <= 50)
+                                ? 'AI Result: Really Done — Will Mark Resolved'
+                                : 'AI Result: Not Resolved or Mismatch — Will Reopen in Admin'}
+                            </p>
+                            {proofAnalysis.detected_scene && (
+                              <p className="mt-1">
+                                <strong>AI Recognizes:</strong> {proofAnalysis.detected_scene}
+                              </p>
+                            )}
+                            <p className="mt-1 font-mono text-[11px]">
+                              Same Place: {proofAnalysis.same_place ? 'Yes' : 'No'} · Issue Done:{' '}
+                              {proofAnalysis.issue_resolved ? 'Yes' : 'No'} · Confidence:{' '}
+                              {Math.round(Number(proofAnalysis.confidence || 0) * 100)}%
+                            </p>
+                            <p className="mt-1 leading-relaxed">{proofAnalysis.reason}</p>
+                          </div>
+                        ) : proofAnalysis ? (
+                          <p className="text-slate-600">{proofAnalysis.reason}</p>
+                        ) : null}
+                      </div>
+                    )}
+
                     <div className="mt-4">
                       <label htmlFor="worker-notes" className="block text-xs font-bold text-navy-900">
                         Optional Resolution Notes
@@ -499,25 +609,113 @@ export function WorkerTaskDetailPage() {
               </div>
             </form>
           ) : (
-            <section className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs">
+            <section
+              className={`rounded-2xl border bg-white p-6 shadow-xs ${
+                task.status === 'Reopened'
+                  ? 'border-red-300'
+                  : task.status === 'Resolved'
+                    ? 'border-emerald-300'
+                    : 'border-amber-300'
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold text-navy-900">
-                  <ShieldCheck className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-                  Submitted Proof-of-Resolution ({task.status})
+                  {task.status === 'Reopened' ? (
+                    <AlertTriangle className="h-5 w-5 text-red-700" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="h-5 w-5 text-emerald-700" aria-hidden="true" />
+                  )}
+                  {task.status === 'Resolved'
+                    ? 'Issue Resolved — AI Verified Before & After'
+                    : task.status === 'Reopened'
+                      ? 'Reopened in Admin Page — Proof / Location Mismatch'
+                      : `Submitted Proof-of-Resolution (${task.status})`}
                 </h2>
                 {task.evidence?.verdict && (
-                  <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-950">
-                    Advisory Verdict: {task.evidence.verdict}
+                  <span
+                    className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                      task.status === 'Resolved'
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                        : task.status === 'Reopened'
+                          ? 'border-red-300 bg-red-50 text-red-900'
+                          : 'border-amber-300 bg-amber-50 text-amber-950'
+                    }`}
+                  >
+                    AI Verdict: {task.evidence.verdict}
                   </span>
                 )}
               </div>
-              {task.evidence?.after_image_url && (
-                <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                  <img
-                    src={task.evidence.after_image_url}
-                    alt={`After-resolution proof for ${task.tracking_code}`}
-                    className="max-h-72 w-full object-contain"
-                  />
+
+              {task.evidence && (
+                <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                  {typeof task.evidence.same_place === 'boolean' && (
+                    <span
+                      className={`rounded-md border px-2.5 py-1 ${
+                        task.evidence.same_place
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : 'border-red-200 bg-red-50 text-red-900'
+                      }`}
+                    >
+                      Location Visual Match: {task.evidence.same_place ? 'Same Site' : 'Mismatch'}
+                    </span>
+                  )}
+                  {typeof task.evidence.issue_resolved === 'boolean' && (
+                    <span
+                      className={`rounded-md border px-2.5 py-1 ${
+                        task.evidence.issue_resolved
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : 'border-red-200 bg-red-50 text-red-900'
+                      }`}
+                    >
+                      Issue State: {task.evidence.issue_resolved ? 'Resolved' : 'Not Resolved'}
+                    </span>
+                  )}
+                  {task.evidence.distance_from_incident_m !== null &&
+                    task.evidence.distance_from_incident_m !== undefined && (
+                      <span
+                        className={`rounded-md border px-2.5 py-1 font-mono ${
+                          task.evidence.distance_from_incident_m <= 50
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                            : 'border-red-200 bg-red-50 text-red-900'
+                        }`}
+                      >
+                        GPS Distance: {task.evidence.distance_from_incident_m}m (
+                        {task.evidence.distance_from_incident_m <= 50 ? '≤ 50m OK' : '> 50m Mismatch'})
+                      </span>
+                    )}
+                </div>
+              )}
+
+              {(task.before_image_url || task.evidence?.after_image_url) && (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {task.before_image_url && (
+                    <div>
+                      <p className="mb-1.5 font-mono text-[11px] font-bold uppercase text-slate-600">
+                        Before Photo (Citizen Report)
+                      </p>
+                      <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+                        <img
+                          src={task.before_image_url}
+                          alt={`Before photo for ${task.tracking_code}`}
+                          className="h-60 w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {task.evidence?.after_image_url && (
+                    <div>
+                      <p className="mb-1.5 font-mono text-[11px] font-bold uppercase text-slate-600">
+                        After Photo (Worker Proof)
+                      </p>
+                      <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+                        <img
+                          src={task.evidence.after_image_url}
+                          alt={`After-resolution proof for ${task.tracking_code}`}
+                          className="h-60 w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
               <p className="mt-3 text-xs leading-relaxed text-slate-700">{task.evidence?.reason}</p>

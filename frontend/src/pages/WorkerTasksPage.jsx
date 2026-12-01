@@ -18,6 +18,7 @@ const STATUS_BADGE = {
   Assigned: 'border-sky-200 bg-sky-50 text-sky-900',
   'In Progress': 'border-amber-300 bg-amber-50 text-amber-900',
   'Verification Pending': 'border-amber-400 bg-amber-100 text-amber-950',
+  Reopened: 'border-red-300 bg-red-50 text-red-900',
   Resolved: 'border-emerald-300 bg-emerald-50 text-emerald-900',
 }
 
@@ -92,7 +93,7 @@ export function WorkerTasksPage() {
         </div>
 
         <span className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-slate-600">
-          Source: {dataSource === 'api' ? 'Live Flask API' : 'Local Demo Queue'}
+          Source: {dataSource === 'api' ? 'Live Node API' : 'Local Demo Queue'}
         </span>
       </div>
 
@@ -125,13 +126,13 @@ export function WorkerTasksPage() {
           role="group"
           aria-label="Filter assigned tasks"
         >
-          {['All', 'Assigned', 'In Progress', 'Verification Pending', 'Resolved'].map((status) => (
+          {['All', 'Assigned', 'In Progress', 'Verification Pending', 'Reopened', 'Resolved'].map((status) => (
             <button
               key={status}
               type="button"
               aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`min-h-[40px] shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] ${
                 statusFilter === status
                   ? 'border-navy-900 bg-navy-900 text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'

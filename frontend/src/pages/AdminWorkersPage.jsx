@@ -139,7 +139,7 @@ export function AdminWorkersPage() {
 
         <Link
           to="/admin"
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50"
+          className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50 sm:min-h-[42px] sm:w-auto"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to All Citizen Issues
@@ -265,7 +265,7 @@ export function AdminWorkersPage() {
             return (
               <article
                 key={worker.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-xs transition-colors ${
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs transition-colors sm:p-6 ${
                   isAlreadyAssignedHere
                     ? 'border-emerald-500 ring-1 ring-emerald-500'
                     : 'border-slate-200 hover:border-navy-900/40'

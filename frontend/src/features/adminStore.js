@@ -46,7 +46,7 @@ const API_STATUS_TO_UI = {
   assigned: 'Assigned',
   pending_verify: 'Verification Pending',
   closed: 'Resolved',
-  reopened: 'In Progress',
+  reopened: 'Reopened',
 }
 
 const API_CATEGORY_TO_UI = {
@@ -62,6 +62,28 @@ function adaptApiIncident(issue) {
   const activeTask = [...(issue.tasks || [])]
     .filter((task) => ['assigned', 'in_progress'].includes(task.status))
     .sort((a, b) => new Date(b.assigned_at).getTime() - new Date(a.assigned_at).getTime())[0]
+  const latestVerification = [...(issue.verifications || [])]
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    .at(-1)
+  const evidence = latestVerification
+    ? {
+        id: latestVerification.id,
+        verdict: latestVerification.verdict
+          ? `${latestVerification.verdict[0].toUpperCase()}${latestVerification.verdict.slice(1)}`
+          : 'Pending',
+        reason: latestVerification.reason,
+        same_place: latestVerification.same_place,
+        issue_resolved: latestVerification.issue_resolved,
+        confidence: latestVerification.confidence,
+        distance_from_incident_m:
+          latestVerification.gps_distance_m !== null &&
+          latestVerification.gps_distance_m !== undefined
+            ? Math.round(latestVerification.gps_distance_m)
+            : null,
+        after_image_url: latestVerification.afterPhotoUrl || null,
+        captured_at: latestVerification.created_at,
+      }
+    : null
   const report = reports[0]
   return {
     ...issue,
@@ -71,6 +93,7 @@ function adaptApiIncident(issue) {
     reporter_count: issue.report_count || reports.length || 1,
     description: report?.description || issue.ai_reason,
     image_preview_url: issue.beforePhotoUrl || null,
+    evidence,
     assigned_worker: activeTask?.worker_id || null,
     assigned_worker_name: activeTask?.worker?.name || null,
     assigned_at: activeTask?.assigned_at || null,
@@ -348,7 +371,7 @@ export async function reviewIncidentEvidence({
   isClerkMode,
 }) {
   if (isClerkMode && typeof getToken === 'function' && !String(incidentId).startsWith('demo-')) {
-    return apiRequest(`/admin/incidents/${incidentId}/review`, {
+    return apiRequest(`/admin/issues/${incidentId}/review`, {
       method: 'POST',
       body: {
         evidence_id: evidenceId,
@@ -360,7 +383,7 @@ export async function reviewIncidentEvidence({
   }
 
   const nowIso = new Date().toISOString()
-  const nextStatus = decision === 'approve' ? 'Resolved' : 'In Progress'
+  const nextStatus = decision === 'approve' ? 'Resolved' : 'Reopened'
   const cleanReason = reason?.trim() || (decision === 'approve' ? 'Officer verified resolution.' : 'Reopened for on-site correction.')
 
   const applyReview = (item) => {

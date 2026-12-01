@@ -7,25 +7,26 @@ import { isClerkConfigured, useCivicAuth } from '../auth/authContext'
 
 function AuthShell({ title, subtitle, alternateText, alternateLabel, alternateTo, children }) {
   return (
-    <div className="civic-grid-bg flex min-h-screen flex-col bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link to="/" aria-label="Return to CivicPulse AI landing page">
+    <div className="civic-grid-bg flex min-h-screen flex-col bg-slate-50 pb-[env(safe-area-inset-bottom)]">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5">
+          <Link to="/" aria-label="Return to CivicPulse AI landing page" className="min-w-0 shrink">
             <BrandMark />
           </Link>
           <Link
             to="/"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-navy-900 transition-colors hover:bg-slate-50"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900 transition-colors hover:bg-slate-50 sm:gap-2 sm:px-3.5 sm:text-sm"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to Home
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Home</span>
+            <span className="hidden sm:inline">Back to Home</span>
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-3 py-6 sm:px-6 sm:py-10">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
         <div className="mb-6 text-center">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-navy-900">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
             {title}
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>
@@ -35,7 +36,10 @@ function AuthShell({ title, subtitle, alternateText, alternateLabel, alternateTo
 
         <p className="mt-6 text-center text-sm text-slate-600">
           {alternateText}{' '}
-          <Link to={alternateTo} className="font-bold text-civic-blue underline-offset-4 hover:underline">
+          <Link
+            to={alternateTo}
+            className="inline-block py-1 font-bold text-civic-blue underline-offset-4 hover:underline"
+          >
             {alternateLabel}
           </Link>
         </p>
@@ -88,7 +92,7 @@ export function SignInPage() {
       alternateTo="/sign-up"
     >
       {isClerkConfigured ? (
-        <div className="flex justify-center">
+        <div className="flex w-full max-w-full justify-center overflow-x-hidden">
           <SignIn
             routing="path"
             path="/sign-in"
@@ -101,9 +105,9 @@ export function SignInPage() {
                 borderRadius: '0.75rem',
               },
               elements: {
-                rootBox: 'w-full',
+                rootBox: 'w-full max-w-full',
                 cardBox: 'w-full max-w-full',
-                card: 'w-full shadow-sm',
+                card: 'w-full max-w-full shadow-sm',
               },
             }}
           />
@@ -247,7 +251,7 @@ export function SignUpPage() {
       alternateTo="/sign-in"
     >
       {isClerkConfigured ? (
-        <div className="flex justify-center">
+        <div className="flex w-full max-w-full justify-center overflow-x-hidden">
           <SignUp
             routing="path"
             path="/sign-up"
@@ -260,9 +264,9 @@ export function SignUpPage() {
                 borderRadius: '0.75rem',
               },
               elements: {
-                rootBox: 'w-full',
+                rootBox: 'w-full max-w-full',
                 cardBox: 'w-full max-w-full',
-                card: 'w-full shadow-sm',
+                card: 'w-full max-w-full shadow-sm',
               },
             }}
           />

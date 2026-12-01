@@ -49,8 +49,21 @@ router.patch('/users/:clerkUserId/role', asyncRoute(async (req, res) => {
   });
 }));
 
+async function latestAdminVerification(verifications) {
+  const sorted = [...(verifications ?? [])].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+  );
+  const latest = sorted.at(-1);
+  if (!latest) return [];
+  return [{
+    ...latest,
+    afterPhotoUrl: await signedPhotoUrl(latest.after_photo_path),
+    after_photo_path: undefined,
+  }];
+}
+
 router.get('/issues', asyncRoute(async (req, res) => {
-  let query = supabase.from('issues').select('*, reports(id, ticket_token, description, photo_path, created_at), tasks(id, status, assigned_at, worker_id, worker:users!tasks_worker_id_fkey(id, name, ward, phone))');
+  let query = supabase.from('issues').select('*, reports(id, ticket_token, description, photo_path, created_at), tasks(id, status, assigned_at, worker_id, worker:users!tasks_worker_id_fkey(id, name, ward, phone)), verifications(id, verdict, reason, same_place, issue_resolved, confidence, gps_distance_m, after_photo_path, created_at)');
   if (req.query.status) query = query.eq('status', req.query.status);
   if (req.query.category) query = query.eq('category', req.query.category);
   const issues = unwrap(await query.order('priority_score', { ascending: false }), 'Could not load issues');
@@ -58,7 +71,8 @@ router.get('/issues', asyncRoute(async (req, res) => {
   const result = await Promise.all(hydrated.map(async (issue) => ({
     ...issue,
     priority_score: priorityScore(issue.severity, issue.report_count, issue.created_at),
-    beforePhotoUrl: await signedPhotoUrl(issue.reports?.[0]?.photo_path)
+    beforePhotoUrl: await signedPhotoUrl(issue.reports?.[0]?.photo_path),
+    verifications: await latestAdminVerification(issue.verifications),
   })));
   res.json(result);
 }));
@@ -145,6 +159,37 @@ router.post('/issues/:id/assign', asyncRoute(async (req, res) => {
   await supabase.from('status_history').insert({ issue_id: issue.id, changed_by: admin.id, from_status: issue.status, to_status: 'assigned', note: 'Worker assigned' });
   res.status(201).json(task);
 }));
+
+async function handleOfficerReview(req, res) {
+  const input = z.object({
+    decision: z.enum(['approve', 'reopen']),
+    reason: z.string().trim().max(500).optional().default(''),
+  }).parse(req.body);
+  const admin = await syncUser(req.auth);
+  const issue = unwrap(await supabase.from('issues').select('id, status').eq('id', req.params.id).maybeSingle(), 'Could not load issue');
+  if (!issue) throw new AppError(404, 'Issue not found');
+  const nextStatus = input.decision === 'approve' ? 'closed' : 'reopened';
+  const updated = unwrap(
+    await supabase
+      .from('issues')
+      .update({ status: nextStatus, needs_review: nextStatus === 'reopened', updated_at: new Date().toISOString() })
+      .eq('id', issue.id)
+      .select()
+      .single(),
+    'Could not update issue review decision'
+  );
+  await supabase.from('status_history').insert({
+    issue_id: issue.id,
+    changed_by: admin.id,
+    from_status: issue.status,
+    to_status: nextStatus,
+    note: input.reason || (nextStatus === 'closed' ? 'Officer approved resolution.' : 'Reopened by officer for rework.'),
+  });
+  res.json(updated);
+}
+
+router.post('/issues/:id/review', asyncRoute(handleOfficerReview));
+router.post('/incidents/:id/review', asyncRoute(handleOfficerReview));
 
 router.get('/audit', asyncRoute(async (_req, res) => {
   res.json(unwrap(await supabase.from('status_history').select('*, issue:issues(category), user:users(name, role)').order('created_at', { ascending: false }).limit(250), 'Could not load audit log'));

@@ -45,6 +45,7 @@ const STATUS_BADGE = {
   Assigned: 'border-sky-200 bg-sky-50 text-sky-900',
   'In Progress': 'border-amber-300 bg-amber-50 text-amber-900',
   'Verification Pending': 'border-amber-400 bg-amber-100 text-amber-950',
+  Reopened: 'border-red-300 bg-red-50 text-red-900',
   Resolved: 'border-emerald-300 bg-emerald-50 text-emerald-900',
 }
 
@@ -170,8 +171,9 @@ export function AdminIssuesPage() {
       (i) => i.status !== 'Resolved' && (i.priority?.tier === 'Critical' || i.severity === 5)
     ).length
     const pendingVerify = incidents.filter((i) => i.status === 'Verification Pending').length
+    const reopened = incidents.filter((i) => i.status === 'Reopened').length
     const resolved = incidents.filter((i) => i.status === 'Resolved').length
-    return { total, unassigned, critical, pendingVerify, resolved }
+    return { total, unassigned, critical, pendingVerify, reopened, resolved }
   }, [incidents])
 
   const mapCenter = useMemo(() => {
@@ -226,7 +228,7 @@ export function AdminIssuesPage() {
       setActionMessage(
         decision === 'approve'
           ? `Approved closure for ${selectedIncident.tracking_code} (Resolved).`
-          : `Reopened ${selectedIncident.tracking_code} to In Progress.`
+          : `Reopened ${selectedIncident.tracking_code} as Reopened.`
       )
     } finally {
       setReviewing(false)
@@ -296,8 +298,8 @@ export function AdminIssuesPage() {
       </div>
 
       {/* Computed KPI Strip */}
-      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <dl className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-5 sm:gap-3">
+        <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-3.5 sm:col-span-1 sm:p-4">
           <dt className="text-xs font-semibold text-slate-500">All Citizen Issues</dt>
           <dd className="mt-1 font-mono text-2xl font-extrabold text-navy-900">{kpis.total}</dd>
         </div>
@@ -332,7 +334,7 @@ export function AdminIssuesPage() {
           role="group"
           aria-label="Filter by status"
         >
-          {['All', ...STATE_MACHINE_STEPS].map((status) => (
+          {['All', ...STATE_MACHINE_STEPS, 'Reopened'].map((status) => (
             <button
               key={status}
               type="button"
@@ -345,6 +347,7 @@ export function AdminIssuesPage() {
               }`}
             >
               {status}
+              {status === 'Reopened' && kpis.reopened > 0 ? ` (${kpis.reopened})` : ''}
             </button>
           ))}
         </div>
@@ -357,7 +360,7 @@ export function AdminIssuesPage() {
             id="admin-cat-filter"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-navy-900"
+            className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-navy-900 sm:min-h-[40px] sm:w-auto"
           >
             <option value="all">All Categories</option>
             {ALL_CATEGORIES.map((cat) => (
@@ -625,7 +628,139 @@ export function AdminIssuesPage() {
                 isClerkMode={isClerkMode}
               />
 
-              {selectedIncident.image_preview_url && (
+              {(selectedIncident.status === 'Reopened' || selectedIncident.evidence) && (
+                <div
+                  className={`mt-5 rounded-xl border p-4 ${
+                    selectedIncident.status === 'Reopened'
+                      ? 'border-red-300 bg-red-50/75'
+                      : selectedIncident.status === 'Resolved'
+                        ? 'border-emerald-300 bg-emerald-50/75'
+                        : 'border-slate-200 bg-slate-50'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p
+                      className={`text-xs font-extrabold uppercase tracking-wider ${
+                        selectedIncident.status === 'Reopened'
+                          ? 'text-red-900'
+                          : selectedIncident.status === 'Resolved'
+                            ? 'text-emerald-900'
+                            : 'text-navy-900'
+                      }`}
+                    >
+                      {selectedIncident.status === 'Reopened'
+                        ? 'Reopened — AI Before/After or GPS Mismatch'
+                        : selectedIncident.status === 'Resolved'
+                          ? 'AI Verified Resolution (Before vs After)'
+                          : 'Submitted Proof-of-Resolution Comparison'}
+                    </p>
+                    {selectedIncident.evidence?.verdict && (
+                      <span className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-navy-900">
+                        Verdict: {selectedIncident.evidence.verdict}
+                      </span>
+                    )}
+                  </div>
+
+                  {selectedIncident.evidence && (
+                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
+                      {typeof selectedIncident.evidence.same_place === 'boolean' && (
+                        <span
+                          className={`rounded-md border px-2 py-0.5 ${
+                            selectedIncident.evidence.same_place
+                              ? 'border-emerald-300 bg-white text-emerald-900'
+                              : 'border-red-300 bg-white text-red-800'
+                          }`}
+                        >
+                          Photo Match: {selectedIncident.evidence.same_place ? 'Same Location' : 'Mismatch'}
+                        </span>
+                      )}
+                      {typeof selectedIncident.evidence.issue_resolved === 'boolean' && (
+                        <span
+                          className={`rounded-md border px-2 py-0.5 ${
+                            selectedIncident.evidence.issue_resolved
+                              ? 'border-emerald-300 bg-white text-emerald-900'
+                              : 'border-red-300 bg-white text-red-800'
+                          }`}
+                        >
+                          Issue Resolved: {selectedIncident.evidence.issue_resolved ? 'Yes' : 'No'}
+                        </span>
+                      )}
+                      {selectedIncident.evidence.distance_from_incident_m !== null &&
+                        selectedIncident.evidence.distance_from_incident_m !== undefined && (
+                          <span
+                            className={`rounded-md border px-2 py-0.5 font-mono ${
+                              selectedIncident.evidence.distance_from_incident_m <= 50
+                                ? 'border-emerald-300 bg-white text-emerald-900'
+                                : 'border-red-300 bg-white text-red-800'
+                            }`}
+                          >
+                            GPS: {selectedIncident.evidence.distance_from_incident_m}m (
+                            {selectedIncident.evidence.distance_from_incident_m <= 50
+                              ? '≤ 50m OK'
+                              : 'Location Mismatch'})
+                          </span>
+                        )}
+                    </div>
+                  )}
+
+                  {selectedIncident.evidence?.reason && (
+                    <p className="mt-2 text-xs leading-relaxed text-slate-800">
+                      {selectedIncident.evidence.reason}
+                    </p>
+                  )}
+
+                  {(selectedIncident.image_preview_url ||
+                    selectedIncident.evidence?.after_image_url) && (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {selectedIncident.image_preview_url && (
+                        <div>
+                          <p className="mb-1 font-mono text-[10px] font-bold uppercase text-slate-600">
+                            Before (Citizen Photo)
+                          </p>
+                          <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
+                            <img
+                              src={selectedIncident.image_preview_url}
+                              alt={`Before photo for ${selectedIncident.tracking_code}`}
+                              className="h-40 w-full object-contain"
+                            />
+                          </div>
+                        </div>
+                      )}
+                      {selectedIncident.evidence?.after_image_url && (
+                        <div>
+                          <p className="mb-1 font-mono text-[10px] font-bold uppercase text-slate-600">
+                            After (Worker Proof Photo)
+                          </p>
+                          <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
+                            <img
+                              src={selectedIncident.evidence.after_image_url}
+                              alt={`After proof for ${selectedIncident.tracking_code}`}
+                              className="h-40 w-full object-contain"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {selectedIncident.status === 'Reopened' && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-red-200 pt-3">
+                      <span className="text-xs font-bold text-red-900">
+                        Action needed: reassign crew to capture valid proof at the incident site.
+                      </span>
+                      <Link
+                        to={`/admin/workers?issueId=${selectedIncident.id}`}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-red-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-red-600"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        Reassign Worker
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {selectedIncident.image_preview_url && !selectedIncident.evidence && (
                 <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
                   <img
                     src={selectedIncident.image_preview_url}
@@ -700,7 +835,7 @@ export function AdminIssuesPage() {
                 <button
                   type="submit"
                   disabled={savingTriage}
-                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-navy-900 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-navy-900 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-100 sm:min-h-[40px] sm:w-auto"
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden="true" />
                   {savingTriage ? 'Saving...' : 'Save Triage Update'}
@@ -750,12 +885,12 @@ export function AdminIssuesPage() {
                     </p>
                   )}
 
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     <button
                       type="button"
                       disabled={reviewing}
                       onClick={() => handleEvidenceReview('approve')}
-                      className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600 sm:min-h-[40px]"
                     >
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       Approve &amp; Mark Resolved
@@ -764,7 +899,7 @@ export function AdminIssuesPage() {
                       type="button"
                       disabled={reviewing}
                       onClick={() => handleEvidenceReview('reopen')}
-                      className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-800 hover:bg-red-50"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-800 hover:bg-red-50 sm:min-h-[40px]"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       Reopen to In Progress

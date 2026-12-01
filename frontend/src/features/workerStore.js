@@ -224,7 +224,7 @@ const API_STATUS_TO_UI = {
   assigned: 'Assigned',
   in_progress: 'In Progress',
   completed: 'Resolved',
-  rejected: 'Verification Pending',
+  rejected: 'Reopened',
 }
 
 const API_CATEGORY_TO_UI = {
@@ -320,8 +320,56 @@ export async function startWorkerTask({ taskId, getToken, isClerkMode }) {
   return enrichTaskPriority(updatedTask)
 }
 
+export async function analyzeWorkerProof({
+  taskId,
+  file,
+  lat,
+  lng,
+  getToken,
+  isClerkMode,
+}) {
+  if (!file) {
+    throw new Error('Capture a live after-resolution photo first.')
+  }
+
+  if (isClerkMode && typeof getToken === 'function' && !String(taskId).startsWith('demo-')) {
+    try {
+      const formData = new FormData()
+      formData.append('photo', file)
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        formData.append('lat', String(lat))
+        formData.append('lng', String(lng))
+      }
+      const data = await apiRequest(`/worker/tasks/${taskId}/analyze-proof`, {
+        method: 'POST',
+        body: formData,
+        getToken,
+      })
+      return {
+        source: 'api',
+        ...data,
+        ai_available: true,
+      }
+    } catch (error) {
+      return {
+        source: 'local-degraded',
+        ai_available: false,
+        reason: error?.message || 'AI before/after verification could not complete.',
+      }
+    }
+  }
+
+  return {
+    source: 'local-demo',
+    ai_available: false,
+    reason:
+      'Demo task or offline mode: live AI Before/After comparison activates automatically with a signed-in Live Worker task.',
+  }
+}
+
 export async function submitWorkerProof({
   taskId,
+  draftId = null,
   file,
   lat,
   lng,
@@ -336,6 +384,9 @@ export async function submitWorkerProof({
     formData.append('photo', file)
     formData.append('lat', String(lat))
     formData.append('lng', String(lng))
+    if (draftId) {
+      formData.append('draftId', draftId)
+    }
     if (accuracy !== null && accuracy !== undefined) {
       formData.append('accuracy', String(accuracy))
     }
@@ -351,9 +402,19 @@ export async function submitWorkerProof({
     return {
       ...data,
       verdict: data.verdict ? `${data.verdict[0].toUpperCase()}${data.verdict.slice(1)}` : 'Failed',
+      detected_scene: data.detected_scene || null,
+      same_place: Boolean(data.same_place),
+      issue_resolved: Boolean(data.issue_resolved),
+      confidence: data.confidence ?? null,
+      mismatchType: data.mismatchType || (data.status === 'closed' ? 'none' : 'mismatch'),
       distance_from_incident_m: Math.round(data.gps_distance_m || 0),
       after_image_url: data.afterPhotoUrl,
-      status: data.status === 'closed' ? 'Resolved' : 'Verification Pending',
+      status:
+        data.status === 'closed'
+          ? 'Resolved'
+          : data.status === 'reopened'
+            ? 'Reopened'
+            : 'Verification Pending',
     }
   }
 
@@ -368,15 +429,14 @@ export async function submitWorkerProof({
   const isLocationMismatch = locationSource !== 'gps' || distM > 50 || (accuracy !== null && accuracy > 50)
   const afterPreviewUrl = await fileToPreviewUrl(file)
 
-  // Honest PRD rule: if AI unavailable or location mismatch/manual -> Suspicious/manual review (never fake CLIP Verified)
   const verdict = 'Suspicious'
   const reason = isLocationMismatch
-    ? `Location check flagged (${distM}m from incident pin, source: ${locationSource.toUpperCase()}${
+    ? `Location Mismatch: Proof captured ${distM}m from incident pin (source: ${locationSource.toUpperCase()}${
         accuracy !== null ? `, ±${accuracy}m` : ''
-      }). Officer manual review required.`
-    : `Live camera & GPS proof captured ${distM}m from incident pin (±${accuracy ?? '?'}m). Backend CLIP offline — queued for officer manual verification (no fabricated AI verdict).`
+      }). Reopened in Admin queue.`
+    : `Live camera & GPS proof captured ${distM}m from incident pin (±${accuracy ?? '?'}m). Backend AI unavailable offline — queued for officer verification.`
 
-  const nextStatus = 'Verification Pending'
+  const nextStatus = isLocationMismatch ? 'Reopened' : 'Verification Pending'
   const evidenceRecord = {
     id: `evd-${Date.now()}`,
     verdict,

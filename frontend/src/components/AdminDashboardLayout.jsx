@@ -81,13 +81,13 @@ export function AdminDashboardLayout({
         <div className="border-t border-slate-200 bg-slate-50/90">
           <nav
             aria-label="Admin dashboard pages"
-            className="mx-auto grid max-w-7xl grid-cols-3 gap-2 px-3 py-2 sm:flex sm:items-center sm:px-6 lg:px-8"
+            className="mx-auto grid max-w-7xl grid-cols-3 gap-1.5 px-2.5 py-2 sm:flex sm:items-center sm:gap-2 sm:px-6 lg:px-8"
           >
             <NavLink
               to="/admin"
               end
               className={({ isActive }) =>
-                `inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors sm:justify-start sm:px-4 sm:text-sm ${
+                `inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold transition-colors sm:justify-start sm:gap-1.5 sm:px-4 sm:text-sm ${
                   isActive
                     ? 'bg-navy-900 text-white shadow-xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -95,10 +95,10 @@ export function AdminDashboardLayout({
               }
             >
               <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate sm:hidden">1. Issues</span>
+              <span className="truncate sm:hidden">Issues</span>
               <span className="hidden sm:inline">1. All Citizen Issues &amp; Triage</span>
               {issueCount !== null && (
-                <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                <span className="shrink-0 rounded-full bg-amber-500 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white sm:px-2 sm:text-[11px]">
                   {issueCount}
                 </span>
               )}
@@ -107,7 +107,7 @@ export function AdminDashboardLayout({
             <NavLink
               to="/admin/workers"
               className={({ isActive }) =>
-                `inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors sm:justify-start sm:px-4 sm:text-sm ${
+                `inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold transition-colors sm:justify-start sm:gap-1.5 sm:px-4 sm:text-sm ${
                   isActive
                     ? 'bg-navy-900 text-white shadow-xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -115,10 +115,10 @@ export function AdminDashboardLayout({
               }
             >
               <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate sm:hidden">2. Workers</span>
+              <span className="truncate sm:hidden">Workers</span>
               <span className="hidden sm:inline">2. Workers &amp; Issue Assignment</span>
               {workerCount !== null && (
-                <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white sm:px-2 sm:text-[11px]">
                   {workerCount}
                 </span>
               )}
@@ -127,7 +127,7 @@ export function AdminDashboardLayout({
             <NavLink
               to="/admin/ward-info"
               className={({ isActive }) =>
-                `inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors sm:justify-start sm:px-4 sm:text-sm ${
+                `inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold transition-colors sm:justify-start sm:gap-1.5 sm:px-4 sm:text-sm ${
                   isActive
                     ? 'bg-navy-900 text-white shadow-xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -135,10 +135,10 @@ export function AdminDashboardLayout({
               }
             >
               <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate sm:hidden">3. Ward Info</span>
+              <span className="truncate sm:hidden">Wards</span>
               <span className="hidden sm:inline">3. Ward Info</span>
               {wardCount !== null && (
-                <span className="shrink-0 rounded-full bg-civic-blue px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                <span className="shrink-0 rounded-full bg-civic-blue px-1.5 py-0.5 font-mono text-[10px] font-bold text-white sm:px-2 sm:text-[11px]">
                   {wardCount}
                 </span>
               )}

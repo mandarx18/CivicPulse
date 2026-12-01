@@ -26,6 +26,7 @@ const STATUS_BADGE = {
   Assigned: 'border-[#B3CBFA] bg-[#E6EEFF] text-[#1D4FD8]',
   'In Progress': 'border-[#F7C9A3] bg-[#FFF0E3] text-[#B8480A]',
   'Verification Pending': 'border-[#0E1116] bg-[#FFD60A] text-[#0E1116]',
+  Reopened: 'border-[#E5392F] bg-[#FEF2F2] text-[#7F1D1D]',
   Resolved: 'border-[#A9DDBB] bg-[#E6F7EC] text-[#0F7A38]',
 }
 

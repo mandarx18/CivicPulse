@@ -330,4 +330,33 @@
   .cp-citizen .cp-child-surface > section {
     box-shadow: 4px 4px 0 var(--ink);
   }
+  .cp-citizen .cp-btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    padding: 8px 14px;
+  }
+  .cp-citizen .cp-tab {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cp-citizen .cp-logo {
+    font-size: 15.5px;
+    gap: 8px;
+  }
+  .cp-citizen .cp-logo i {
+    width: 32px;
+    height: 32px;
+  }
+  .cp-citizen .cp-logo small {
+    display: none;
+  }
+  .cp-citizen .cp-btn.sm {
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
 }

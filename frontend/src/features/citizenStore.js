@@ -7,7 +7,7 @@ const CATEGORY_TO_API = { overflowing_bin: 'garbage_overflow' }
 const CATEGORY_FROM_API = { garbage_overflow: 'overflowing_bin' }
 const STATUS_FROM_API = {
   new: 'Reported', assigned: 'Assigned', pending_verify: 'Verification Pending',
-  closed: 'Resolved', reopened: 'Reported',
+  closed: 'Resolved', reopened: 'Reopened',
 }
 
 function deviceHash() {

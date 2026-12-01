@@ -2,7 +2,7 @@ import { config } from '../config.js';
 import { AppError } from './errors.js';
 
 const categories = ['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other'];
-const models = [...new Set([config.GEMINI_MODEL, 'gemini-3.5-flash-lite'])];
+const models = [...new Set([config.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'])];
 
 async function generate(parts, responseSchema) {
   let lastFailure = '';
@@ -132,12 +132,21 @@ Set screenReplayConfidence between 0 and 1, and provide a concise factual replay
 
 export function verifyResolution(beforeFile, afterFile) {
   return generate([
-    { text: 'Compare BEFORE then AFTER photos of a civic issue. Decide if they show the same place and whether the issue is resolved. Be conservative. Return a concise reason.' },
+    {
+      text: `Recognize what is visible in the AFTER photo, compare BEFORE vs AFTER photos for a civic infrastructure repair, and verify whether the work is genuinely completed.
+Decide strictly:
+1) detectedScene: concise factual description of what the AI recognizes in the AFTER photo (e.g., "Repaired asphalt road surface near curb wall", "Waste bin still overflowing", or "Indoor table/person unrelated to street").
+2) samePlace: true ONLY if landmarks, road surface, walls, curbs, poles, or surrounding buildings clearly match the same physical site (false if photo appears from a different street/location, screen replay, or unrelated scene).
+3) issueResolved: true ONLY if samePlace is true AND the civic defect visible in BEFORE (pothole, garbage, waterlogging, damage, streetlight, sewage) is visibly repaired or cleared in AFTER.
+4) confidence: number between 0 and 1.
+5) reason: concise factual explanation noting whether location/landmarks match and what repair state changed between BEFORE and AFTER.`,
+    },
     { text: 'BEFORE:' }, imagePart(beforeFile), { text: 'AFTER:' }, imagePart(afterFile)
   ], {
     type: 'OBJECT',
-    required: ['samePlace', 'issueResolved', 'confidence', 'reason'],
+    required: ['detectedScene', 'samePlace', 'issueResolved', 'confidence', 'reason'],
     properties: {
+      detectedScene: { type: 'STRING' },
       samePlace: { type: 'BOOLEAN' },
       issueResolved: { type: 'BOOLEAN' },
       confidence: { type: 'NUMBER', minimum: 0, maximum: 1 },

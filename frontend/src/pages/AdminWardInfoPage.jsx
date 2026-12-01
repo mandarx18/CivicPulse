@@ -556,7 +556,7 @@ export function AdminWardInfoPage() {
                         type="button"
                         onClick={() => startEdit(ward)}
                         disabled={Boolean(deletingId)}
-                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-100 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-100 disabled:opacity-50 sm:min-h-[38px]"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         Edit
@@ -567,7 +567,7 @@ export function AdminWardInfoPage() {
                           type="button"
                           onClick={() => setConfirmDeleteId(ward.id)}
                           disabled={Boolean(deletingId)}
-                          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 sm:min-h-[38px]"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           Delete
@@ -578,7 +578,7 @@ export function AdminWardInfoPage() {
                             type="button"
                             onClick={() => handleDelete(ward)}
                             disabled={deletingId === ward.id}
-                            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50 sm:min-h-[38px]"
                           >
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             {deletingId === ward.id ? 'Deleting...' : 'Confirm'}
@@ -587,7 +587,7 @@ export function AdminWardInfoPage() {
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
                             disabled={deletingId === ward.id}
-                            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:min-h-[38px]"
                           >
                             Cancel
                           </button>
@@ -677,7 +677,7 @@ export function AdminWardInfoPage() {
                         id={`assign-ward-${inc.id}`}
                         value={inc.ward_id || ''}
                         onChange={(e) => handleAssignWardToOverdue(inc, e.target.value)}
-                        className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-navy-900"
+                        className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-navy-900 sm:min-h-[38px]"
                       >
                         <option value="">
                           {inc.ward_name_or_number

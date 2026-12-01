@@ -284,68 +284,68 @@ export function AccountabilityShareSection({
           type="button"
           onClick={handleDownloadImage}
           disabled={savingPhoto}
-          className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-200 disabled:opacity-60"
+          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-200 disabled:opacity-60"
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          {savingPhoto ? 'Saving PNG...' : 'Save Photo (PNG)'}
+          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{savingPhoto ? 'Saving PNG...' : 'Save Photo (PNG)'}</span>
         </button>
 
         <button
           type="button"
           onClick={() => openSharePopup('x', shareUrls.x)}
-          className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-navy-900 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800"
+          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-navy-900 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800"
         >
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          X (Twitter)
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>X (Twitter)</span>
         </button>
 
         <button
           type="button"
           onClick={() => openSharePopup('facebook', shareUrls.facebook)}
-          className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700"
+          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700"
         >
-          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Facebook
+          <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Facebook</span>
         </button>
 
         <button
           type="button"
           onClick={() => openSharePopup('whatsapp', shareUrls.whatsapp)}
-          className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-600"
+          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-600"
         >
-          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          WhatsApp
+          <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>WhatsApp</span>
         </button>
 
         <button
           type="button"
           onClick={handleInstagramShare}
-          className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-pink-300 bg-white px-3 py-2 text-xs font-bold text-pink-800 transition-colors hover:bg-pink-50"
+          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-pink-300 bg-white px-3 py-2 text-xs font-bold text-pink-800 transition-colors hover:bg-pink-50"
         >
-          <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-          Instagram
+          <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Instagram</span>
         </button>
 
         <button
           type="button"
           onClick={() => openSharePopup('linkedin', shareUrls.linkedin)}
-          className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-bold text-sky-900 transition-colors hover:bg-sky-50"
+          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-bold text-sky-900 transition-colors hover:bg-sky-50"
         >
-          <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-          LinkedIn
+          <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>LinkedIn</span>
         </button>
 
         <button
           type="button"
           onClick={handleCopyLink}
-          className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-navy-900 transition-colors hover:bg-slate-100"
+          className="col-span-2 inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-navy-900 transition-colors hover:bg-slate-100 sm:col-span-1"
         >
           {copiedLink ? (
-            <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
           ) : (
-            <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           )}
-          {copiedLink ? 'Link Copied' : 'Copy Link'}
+          <span>{copiedLink ? 'Link Copied' : 'Copy Link'}</span>
         </button>
       </div>
 
@@ -362,7 +362,7 @@ export function AccountabilityShareSection({
               type="button"
               onClick={handleDownloadImage}
               disabled={savingPhoto}
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-navy-800 disabled:opacity-60"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-navy-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-navy-800 disabled:opacity-60 sm:min-h-[38px]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               {savingPhoto ? 'Saving PNG...' : 'Save Photo (PNG)'}
@@ -370,7 +370,7 @@ export function AccountabilityShareSection({
             <button
               type="button"
               onClick={handleCopyCaption}
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-navy-900 hover:bg-slate-100 sm:min-h-[38px]"
             >
               {copiedCaption ? (
                 <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
