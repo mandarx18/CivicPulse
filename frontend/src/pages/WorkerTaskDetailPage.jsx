@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { MapContainer, Marker, Popup } from 'react-leaflet'
-import L from 'leaflet'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -18,6 +14,8 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { WorkerDashboardLayout } from '../components/WorkerDashboardLayout'
+import { CivicTileLayer, MapViewportSync } from '../components/CivicMapLayers'
+import { CIVIC_PIN_ICON } from '../features/mapIcons'
 import { LiveCameraUpload } from '../components/LiveCameraUpload'
 import { LiveGpsAttendance } from '../components/LiveGpsAttendance'
 import { useCivicAuth } from '../auth/authContext'
@@ -28,13 +26,6 @@ import {
   startWorkerTask,
   submitWorkerProof,
 } from '../features/workerStore'
-
-delete L.Icon.Default.prototype._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-})
 
 const URGENCY_BADGE = {
   Critical: 'border-red-300 bg-red-50 text-red-900',
@@ -259,7 +250,9 @@ export function WorkerTaskDetailPage() {
                   scrollWheelZoom={false}
                   style={{ backgroundColor: '#e2e8f0' }}
                 >
-                  <Marker position={[task.lat, task.lng]}>
+                  <CivicTileLayer />
+                  <MapViewportSync lat={task.lat} lng={task.lng} />
+                  <Marker icon={CIVIC_PIN_ICON} position={[task.lat, task.lng]}>
                     <Popup>
                       <strong>{task.tracking_code}</strong>
                       <br />

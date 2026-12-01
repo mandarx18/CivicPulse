@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet'
-import L from 'leaflet'
+import { Circle, MapContainer, Marker, useMapEvents } from 'react-leaflet'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,26 +8,10 @@ import {
   MapPin,
   Radio,
 } from 'lucide-react'
-
-const CIVIC_PIN_ICON = L.divIcon({
-  className: 'civic-map-pin',
-  html: `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" fill="none">
-    <path d="M16 2C8.82 2 3 7.82 3 15c0 9.75 13 23 13 23s13-13.25 13-23c0-7.18-5.82-13-13-13Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="2.5"/>
-    <circle cx="16" cy="15" r="5" fill="#FFFFFF"/>
-  </svg>`,
-  iconSize: [32, 40],
-  iconAnchor: [16, 38],
-})
+import { CivicTileLayer, MapViewportSync } from './CivicMapLayers'
+import { CIVIC_PIN_ICON } from '../features/mapIcons'
 
 const DEFAULT_CENTER = { lat: 28.6139, lng: 77.209 }
-
-function RecenterMap({ lat, lng }) {
-  const map = useMap()
-  useEffect(() => {
-    map.setView([lat, lng], map.getZoom(), { animate: true })
-  }, [lat, lng, map])
-  return null
-}
 
 function InteractivePin({ position, onManualSelect }) {
   useMapEvents({
@@ -420,7 +403,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
         </div>
       )}
 
-      {/* Interactive local coordinate canvas. GPS coordinates never leave the app for map tiles. */}
+      {/* Interactive Leaflet Map with automatic tile fallback */}
       <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
         <div className="h-56 w-full sm:h-64">
           <MapContainer
@@ -430,7 +413,8 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
             scrollWheelZoom={false}
             style={{ backgroundColor: '#e2e8f0' }}
           >
-            <RecenterMap lat={activeCoords.lat} lng={activeCoords.lng} />
+            <CivicTileLayer />
+            <MapViewportSync lat={activeCoords.lat} lng={activeCoords.lng} />
             {activeCoords.source === 'gps' && activeCoords.accuracy > 0 && (
               <Circle
                 center={[activeCoords.lat, activeCoords.lng]}

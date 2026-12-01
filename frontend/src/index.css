@@ -79,3 +79,11 @@ input[type="range"]::-webkit-slider-thumb {
     linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+/* Guard Leaflet tiles and markers against Tailwind v4 img max-width reset */
+.leaflet-container img.leaflet-tile,
+.leaflet-container img.leaflet-marker-icon,
+.leaflet-container img.leaflet-marker-shadow {
+  max-width: none !important;
+  max-height: none !important;
+}

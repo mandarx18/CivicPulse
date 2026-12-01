@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 import { AdminDashboardLayout } from '../components/AdminDashboardLayout'
+import { CivicTileLayer, MapViewportSync } from '../components/CivicMapLayers'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC, STATE_MACHINE_STEPS } from '../features/priority'
 import {
@@ -369,6 +370,8 @@ export function AdminIssuesPage() {
             scrollWheelZoom={false}
             style={{ backgroundColor: '#e2e8f0' }}
           >
+            <CivicTileLayer />
+            <MapViewportSync lat={mapCenter[0]} lng={mapCenter[1]} />
             {filteredIncidents.map((item) => {
               const color = TIER_COLORS[item.priority?.tier] || TIER_COLORS.Normal
               const isSelected = selectedIncident?.id === item.id
