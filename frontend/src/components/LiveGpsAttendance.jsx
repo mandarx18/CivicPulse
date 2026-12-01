@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -13,11 +10,14 @@ import {
   Radio,
 } from 'lucide-react'
 
-// Configure Leaflet default marker icons cleanly for Vite bundling
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
+const CIVIC_PIN_ICON = L.divIcon({
+  className: 'civic-map-pin',
+  html: `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" fill="none">
+    <path d="M16 2C8.82 2 3 7.82 3 15c0 9.75 13 23 13 23s13-13.25 13-23c0-7.18-5.82-13-13-13Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="2.5"/>
+    <circle cx="16" cy="15" r="5" fill="#FFFFFF"/>
+  </svg>`,
+  iconSize: [32, 40],
+  iconAnchor: [16, 38],
 })
 
 const DEFAULT_CENTER = { lat: 28.6139, lng: 77.209 }
@@ -48,10 +48,20 @@ function InteractivePin({ position, onManualSelect }) {
     [onManualSelect]
   )
 
-  return <Marker draggable position={[position.lat, position.lng]} eventHandlers={eventHandlers} />
+  return (
+    <Marker
+      draggable
+      icon={CIVIC_PIN_ICON}
+      position={[position.lat, position.lng]}
+      eventHandlers={eventHandlers}
+    />
+  )
 }
 
 function getGeoErrorMessage(err) {
+  if (typeof window !== 'undefined' && window.isSecureContext === false) {
+    return 'Live GPS requires HTTPS or localhost. Open the app via localhost/HTTPS or place a manual pin on the map.'
+  }
   if (err?.code === 1) {
     return 'Location permission denied. Allow location access in your browser, or click the map / drag the pin to set your location manually.'
   }
@@ -67,14 +77,24 @@ function getGeoErrorMessage(err) {
 export function LiveGpsAttendance({ location, onLocationChange }) {
   const watchIdRef = useRef(null)
   const tileErrorsRef = useRef(0)
+  const mountedRef = useRef(true)
 
-  const [acquiring, setAcquiring] = useState(() => Boolean(navigator.geolocation))
+  const canUseGeo =
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.geolocation) &&
+    (typeof window === 'undefined' || window.isSecureContext !== false)
+
+  const [acquiring, setAcquiring] = useState(canUseGeo)
   const [watching, setWatching] = useState(false)
-  const [gpsError, setGpsError] = useState(() =>
-    navigator.geolocation
-      ? ''
-      : 'Geolocation is unsupported in this browser. Place a manual pin on the map below.'
-  )
+  const [gpsError, setGpsError] = useState(() => {
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      return 'Live GPS requires HTTPS or localhost. Open via localhost/HTTPS or place a manual pin on the map.'
+    }
+    if (typeof navigator !== 'undefined' && !navigator.geolocation) {
+      return 'Geolocation is unsupported in this browser. Place a manual pin on the map below.'
+    }
+    return ''
+  })
   const [tileError, setTileError] = useState(false)
 
   const clearWatch = useCallback(() => {
@@ -85,13 +105,22 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
     setWatching(false)
   }, [])
 
-  useEffect(() => () => clearWatch(), [clearWatch])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      clearWatch()
+    }
+  }, [clearWatch])
 
   const applyGpsPosition = useCallback(
     (pos) => {
+      if (!mountedRef.current) return
       const lat = Number(pos.coords.latitude.toFixed(6))
       const lng = Number(pos.coords.longitude.toFixed(6))
-      const accuracy = Math.round(pos.coords.accuracy || 0)
+      const accuracy = Number.isFinite(pos.coords.accuracy)
+        ? Math.round(pos.coords.accuracy)
+        : null
       setGpsError('')
       setAcquiring(false)
       onLocationChange({
@@ -107,12 +136,10 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
 
   const requestGpsWithFallback = useCallback(
     (isActiveCheck) => {
-      if (!navigator.geolocation) {
+      if (!canUseGeo) {
         if (isActiveCheck()) {
           setAcquiring(false)
-          setGpsError(
-            'Geolocation is unsupported in this browser. Place a manual pin on the map below.'
-          )
+          setGpsError(getGeoErrorMessage(null))
         }
         return
       }
@@ -144,18 +171,18 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       )
     },
-    [applyGpsPosition]
+    [applyGpsPosition, canUseGeo]
   )
 
   const captureLiveGps = useCallback(() => {
     setAcquiring(true)
     setGpsError('')
-    requestGpsWithFallback(() => true)
+    requestGpsWithFallback(() => mountedRef.current)
   }, [requestGpsWithFallback])
 
   // Attempt one initial live GPS check on mount so attendance populates automatically when permitted
   useEffect(() => {
-    if (!navigator.geolocation) return undefined
+    if (!canUseGeo) return undefined
     let active = true
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -185,29 +212,47 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
     return () => {
       active = false
     }
-  }, [applyGpsPosition])
+  }, [applyGpsPosition, canUseGeo])
 
   const toggleLiveWatch = () => {
     if (watching) {
       clearWatch()
       return
     }
-    if (!navigator.geolocation) {
-      setGpsError('Geolocation watch is unavailable in this browser.')
+    if (!canUseGeo) {
+      setGpsError(getGeoErrorMessage(null))
       return
+    }
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current)
     }
     setGpsError('')
     setAcquiring(true)
     setWatching(true)
+
+    const onWatchError = (err, wasHighAccuracy) => {
+      if (!mountedRef.current) return
+      if (wasHighAccuracy && (err?.code === 2 || err?.code === 3)) {
+        if (watchIdRef.current !== null) {
+          navigator.geolocation.clearWatch(watchIdRef.current)
+        }
+        watchIdRef.current = navigator.geolocation.watchPosition(
+          applyGpsPosition,
+          (fallbackErr) => onWatchError(fallbackErr, false),
+          { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 }
+        )
+        return
+      }
+      setAcquiring(false)
+      setGpsError(getGeoErrorMessage(err))
+      if (err?.code === 1) {
+        clearWatch()
+      }
+    }
+
     watchIdRef.current = navigator.geolocation.watchPosition(
       applyGpsPosition,
-      (err) => {
-        setAcquiring(false)
-        setGpsError(getGeoErrorMessage(err))
-        if (err?.code === 1) {
-          clearWatch()
-        }
-      },
+      (err) => onWatchError(err, true),
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
     )
   }
@@ -241,6 +286,15 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
   const isUncertain =
     activeCoords.source === 'manual' ||
     (activeCoords.accuracy !== null && activeCoords.accuracy > 50)
+
+  const precisionLabel =
+    activeCoords.source === 'unset'
+      ? acquiring
+        ? 'Locating...'
+        : 'Pending'
+      : activeCoords.accuracy !== null
+        ? `±${activeCoords.accuracy}m`
+        : 'Manual pin'
 
   return (
     <section
@@ -341,7 +395,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
             Precision &amp; Timestamp
           </p>
           <p className="mt-1 text-xs font-semibold text-slate-700">
-            {activeCoords.accuracy !== null ? `±${activeCoords.accuracy}m` : 'Manual'}
+            {precisionLabel}
             {activeCoords.capturedAt ? ` · ${activeCoords.capturedAt}` : ''}
           </p>
         </div>
@@ -428,7 +482,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
             <input
               id="manual-lat"
               type="number"
-              step="0.000001"
+              step="any"
               min="-90"
               max="90"
               value={activeCoords.lat}
@@ -445,7 +499,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
             <input
               id="manual-lng"
               type="number"
-              step="0.000001"
+              step="any"
               min="-180"
               max="180"
               value={activeCoords.lng}
