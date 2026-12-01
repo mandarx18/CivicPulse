@@ -412,6 +412,8 @@ export async function submitCitizenReport({
     image_preview_url: previewUrl,
     ai_mode: 'manual-degraded',
     is_demo: true,
+    ward_name_or_number: null,
+    ward_incharge: null,
     created_at: nowIso,
     updated_at: nowIso,
     evidence: null,
@@ -465,6 +467,15 @@ export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
           reporter_count: issue.report_count || 1,
           description: report.description || issue.ai_reason,
           image_preview_url: report.photoUrl,
+          ward_name_or_number: issue.ward_name_or_number ?? null,
+          ward_incharge: issue.ward_incharge ?? null,
+          isOverdue: typeof issue.isOverdue === 'boolean' ? issue.isOverdue : undefined,
+          daysPending: typeof issue.daysPending === 'number' ? issue.daysPending : undefined,
+          overdueSince: issue.overdueSince ?? issue.overdue_since ?? null,
+          accountabilityShareCount: Number(
+            issue.accountabilityShareCount ?? issue.accountability_share_count ?? 0
+          ),
+          accountability: issue.accountability ?? null,
           created_at: report.created_at,
           updated_at: issue.updated_at,
           evidence: verification ? {

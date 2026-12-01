@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { asyncRoute, AppError } from '../lib/errors.js';
 import { priorityScore } from '../lib/geo.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
+import { wardInfoSchema } from '../lib/wardInfo.js';
+import { hydrateIssuesAccountability } from '../services/accountability.js';
 import { syncClerkUser, syncUser } from '../services/users.js';
 import { listClerkUsers, setClerkUserRole } from '../services/clerk.js';
 
@@ -49,7 +51,8 @@ router.get('/issues', asyncRoute(async (req, res) => {
   if (req.query.status) query = query.eq('status', req.query.status);
   if (req.query.category) query = query.eq('category', req.query.category);
   const issues = unwrap(await query.order('priority_score', { ascending: false }), 'Could not load issues');
-  const result = await Promise.all(issues.map(async (issue) => ({
+  const hydrated = await hydrateIssuesAccountability(issues);
+  const result = await Promise.all(hydrated.map(async (issue) => ({
     ...issue,
     priority_score: priorityScore(issue.severity, issue.report_count, issue.created_at),
     beforePhotoUrl: await signedPhotoUrl(issue.reports?.[0]?.photo_path)
@@ -67,6 +70,52 @@ router.get('/workers', asyncRoute(async (_req, res) => {
 router.patch('/issues/:id/classification', asyncRoute(async (req, res) => {
   const input = z.object({ category: z.enum(['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other']), severity: z.number().int().min(1).max(5) }).parse(req.body);
   const issue = unwrap(await supabase.from('issues').update({ ...input, needs_review: false, updated_at: new Date().toISOString() }).eq('id', req.params.id).select().maybeSingle(), 'Could not update classification');
+  if (!issue) throw new AppError(404, 'Issue not found');
+  res.json(issue);
+}));
+
+async function upsertWardInfo(req, res, statusCode) {
+  const input = wardInfoSchema.parse(req.body);
+  const issue = unwrap(
+    await supabase
+      .from('issues')
+      .update({ ...input, updated_at: new Date().toISOString() })
+      .eq('id', req.params.id)
+      .select('id, ward_name_or_number, ward_incharge, updated_at')
+      .maybeSingle(),
+    'Could not save ward info'
+  );
+  if (!issue) throw new AppError(404, 'Issue not found');
+  res.status(statusCode).json(issue);
+}
+
+router.get('/issues/:id/ward-info', asyncRoute(async (req, res) => {
+  const issue = unwrap(
+    await supabase
+      .from('issues')
+      .select('id, ward_name_or_number, ward_incharge, updated_at')
+      .eq('id', req.params.id)
+      .maybeSingle(),
+    'Could not load ward info'
+  );
+  if (!issue) throw new AppError(404, 'Issue not found');
+  res.json(issue);
+}));
+
+router.post('/issues/:id/ward-info', asyncRoute((req, res) => upsertWardInfo(req, res, 201)));
+router.put('/issues/:id/ward-info', asyncRoute((req, res) => upsertWardInfo(req, res, 200)));
+router.patch('/issues/:id/ward-info', asyncRoute((req, res) => upsertWardInfo(req, res, 200)));
+
+router.delete('/issues/:id/ward-info', asyncRoute(async (req, res) => {
+  const issue = unwrap(
+    await supabase
+      .from('issues')
+      .update({ ward_name_or_number: null, ward_incharge: null, updated_at: new Date().toISOString() })
+      .eq('id', req.params.id)
+      .select('id, ward_name_or_number, ward_incharge, updated_at')
+      .maybeSingle(),
+    'Could not delete ward info'
+  );
   if (!issue) throw new AppError(404, 'Issue not found');
   res.json(issue);
 }));

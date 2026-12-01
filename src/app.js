@@ -11,6 +11,8 @@ import { requireAuth, allowRoles } from './middleware/auth.js';
 import reportsRouter from './routes/reports.js';
 import adminRouter from './routes/admin.js';
 import workerRouter from './routes/worker.js';
+import issuesRouter from './routes/issues.js';
+import shareRouter from './routes/share.js';
 import { syncUser } from './services/users.js';
 import { asyncRoute } from './lib/errors.js';
 
@@ -37,6 +39,8 @@ app.get('/api/me', requireAuth, asyncRoute(async (req, res) => {
 app.use('/api/reports', reportsRouter);
 app.use('/api/admin', requireAuth, allowRoles('admin'), adminRouter);
 app.use('/api/worker', requireAuth, allowRoles('worker'), workerRouter);
+app.use('/api', issuesRouter);
+app.use('/share', shareRouter);
 
 app.use('/api', (_req, _res, next) => next(new AppError(404, 'API route not found')));
 app.use(express.static(frontendDirectory));

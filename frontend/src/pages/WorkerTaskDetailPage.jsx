@@ -18,6 +18,7 @@ import { CivicTileLayer, MapViewportSync } from '../components/CivicMapLayers'
 import { CIVIC_PIN_ICON } from '../features/mapIcons'
 import { LiveCameraUpload } from '../components/LiveCameraUpload'
 import { LiveGpsAttendance } from '../components/LiveGpsAttendance'
+import { WardInfoSection } from '../components/WardInfoSection'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC } from '../features/priority'
 import { distanceMeters } from '../features/citizenStore'
@@ -307,6 +308,13 @@ export function WorkerTaskDetailPage() {
                     </dd>
                   </div>
                 </dl>
+
+                {(task.ward_name_or_number || task.ward_incharge) && (
+                  <WardInfoSection
+                    wardNameOrNumber={task.ward_name_or_number}
+                    wardIncharge={task.ward_incharge}
+                  />
+                )}
 
                 {task.override_reason && (
                   <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-950">
