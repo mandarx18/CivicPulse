@@ -12,8 +12,12 @@ import {
   isScreenReplaySuspect,
   isValidCivicClassification,
 } from '../lib/gemini.js';
-import { consumeAnalysisDraft, createAnalysisDraft } from '../lib/analysisDrafts.js';
-import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
+import {
+  consumeOrVerifyAnalysisDraft,
+  createAnalysisDraft,
+  createSignedAnalysisDraft,
+} from '../lib/analysisDrafts.js';
+import { resolvePhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { optionalAuth, requireAuth, allowRoles } from '../middleware/auth.js';
 import { uploadLiveEvidence } from '../middleware/upload.js';
 import { hydrateIssueAccountability, hydrateIssuesAccountability } from '../services/accountability.js';
@@ -28,7 +32,8 @@ const reportInput = z.object({
   deviceHash: z.string().trim().min(8).max(128),
   gpsAccuracy: z.coerce.number().min(0).max(100000).optional(),
   category: z.enum(['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other']).optional(),
-  draftId: z.string().uuid().optional()
+  draftId: z.string().uuid().optional(),
+  draftToken: z.string().max(4096).optional()
 });
 
 const analyzeInput = reportInput.pick({ lat: true, lng: true, description: true });
@@ -102,6 +107,7 @@ router.post('/analyze', optionalAuth, uploadLiveEvidence, asyncRoute(async (req,
     instruction: motionChallenge?.instruction,
   });
   const draftId = createAnalysisDraft(req.file, ai);
+  const draftToken = createSignedAnalysisDraft(req.file, ai, draftId, Date.now(), config.CLERK_SECRET_KEY);
   const isCivicIssue = isValidCivicClassification(ai);
   const motionRejected = isMotionGeometryRejected(ai, motionChallenge);
   const isScreenReplayBlocked =
@@ -119,7 +125,7 @@ router.post('/analyze', optionalAuth, uploadLiveEvidence, asyncRoute(async (req,
   const candidates =
     isCivicIssue && !isScreenReplayBlocked ? await nearbyIssues(input.lat, input.lng, ai.category) : [];
   res.json({
-    draft_id: draftId, category: ai.category, severity_suggestion: ai.severity,
+    draft_id: draftId, draft_token: draftToken, category: ai.category, severity_suggestion: ai.severity,
     confidence: ai.confidence, reason: ai.reason, ai_available: true,
     is_civic_issue: isCivicIssue,
     is_screen_replay: isScreenReplayBlocked,
@@ -159,7 +165,7 @@ router.post('/', optionalAuth, uploadLiveEvidence, asyncRoute(async (req, res) =
   const citizen = req.auth ? await syncUser(req.auth) : null;
   let ai;
   if (input.draftId) {
-    ai = consumeAnalysisDraft(input.draftId, req.file);
+    ai = consumeOrVerifyAnalysisDraft(input.draftId, input.draftToken, req.file, Date.now(), config.CLERK_SECRET_KEY);
     if (!ai) throw new AppError(409, 'Analysis expired or the photo changed. Analyze the photo again before submitting.');
   } else {
     ai = await classifyImage(req.file, input.description, {
@@ -227,15 +233,17 @@ router.post('/', optionalAuth, uploadLiveEvidence, asyncRoute(async (req, res) =
   res.status(201).json({ reportId: report.id, issueId: issue.id, ticketToken, merged: Boolean(duplicate), classification: ai, status: issue.status });
 }));
 
-async function latestSignedVerifications(verifications) {
+async function latestSignedVerifications(verifications, issueId) {
   const sorted = [...(verifications ?? [])].sort(
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   );
   const latest = sorted.at(-1);
   if (!latest) return [];
+  const afterFallbackUrl = latest.after_photo_path && issueId ? `/api/share/issue/${issueId}/after-image` : null;
   return [{
     ...latest,
-    afterPhotoUrl: await signedPhotoUrl(latest.after_photo_path),
+    afterPhotoUrl: await resolvePhotoUrl(latest.after_photo_path, afterFallbackUrl),
+    afterPhotoFallbackUrl: afterFallbackUrl,
     after_photo_path: undefined
   }];
 }
@@ -247,7 +255,7 @@ router.get('/track/:token', asyncRoute(async (req, res) => {
   res.json({
     ...report,
     issues: hydratedIssue
-      ? { ...hydratedIssue, verifications: await latestSignedVerifications(hydratedIssue.verifications) }
+      ? { ...hydratedIssue, verifications: await latestSignedVerifications(hydratedIssue.verifications, hydratedIssue.id) }
       : hydratedIssue
   });
 }));
@@ -258,12 +266,14 @@ router.get('/mine', requireAuth, allowRoles('citizen'), asyncRoute(async (req, r
   const hydratedIssues = await hydrateIssuesAccountability(reports.map((report) => report.issues));
   res.json(await Promise.all(reports.map(async (report, index) => {
     const hydratedIssue = hydratedIssues[index];
+    const photoFallbackUrl = report.photo_path ? `/api/share/report/${report.id}/image` : null;
     return {
       ...report,
-      photoUrl: await signedPhotoUrl(report.photo_path),
+      photoUrl: await resolvePhotoUrl(report.photo_path, photoFallbackUrl),
+      photoFallbackUrl,
       photo_path: undefined,
       issues: hydratedIssue
-        ? { ...hydratedIssue, verifications: await latestSignedVerifications(hydratedIssue.verifications) }
+        ? { ...hydratedIssue, verifications: await latestSignedVerifications(hydratedIssue.verifications, hydratedIssue.id) }
         : hydratedIssue
     };
   })));

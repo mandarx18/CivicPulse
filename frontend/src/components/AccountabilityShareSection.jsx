@@ -22,6 +22,7 @@ import {
   triggerBlobDownload,
 } from '../features/accountabilityCardImage'
 import { ISSUE_CATEGORIES } from '../features/priority'
+import { ResilientImage } from './ResilientImage'
 
 function getCategoryLabel(categoryId) {
   return ISSUE_CATEGORIES.find((c) => c.id === categoryId)?.label || 'Civic Issue'
@@ -258,9 +259,10 @@ export function AccountabilityShareSection({
       </div>
 
       <div className="mt-3 flex flex-col gap-3 rounded-lg border border-amber-200/80 bg-white/80 p-3 sm:flex-row sm:items-center">
-        {(incident.image_preview_url || shareImageUrl) && (
-          <img
+        {(incident.image_preview_url || incident.image_fallback_url || shareImageUrl) && (
+          <ResilientImage
             src={incident.image_preview_url || shareImageUrl}
+            fallbackSrc={incident.image_fallback_url || shareImageUrl}
             alt={`Issue evidence for ${incident.tracking_code || issueId}`}
             className="h-20 w-full shrink-0 rounded-lg border border-slate-200 bg-slate-900 object-cover sm:w-28"
           />

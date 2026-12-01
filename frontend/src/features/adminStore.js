@@ -81,6 +81,7 @@ function adaptApiIncident(issue) {
             ? Math.round(latestVerification.gps_distance_m)
             : null,
         after_image_url: latestVerification.afterPhotoUrl || null,
+        after_image_fallback_url: latestVerification.afterPhotoFallbackUrl || null,
         captured_at: latestVerification.created_at,
       }
     : null
@@ -93,6 +94,7 @@ function adaptApiIncident(issue) {
     reporter_count: issue.report_count || reports.length || 1,
     description: report?.description || issue.ai_reason,
     image_preview_url: issue.beforePhotoUrl || null,
+    image_fallback_url: issue.beforePhotoFallbackUrl || null,
     evidence,
     assigned_worker: activeTask?.worker_id || null,
     assigned_worker_name: activeTask?.worker?.name || null,

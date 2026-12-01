@@ -245,6 +245,7 @@ function adaptApiTask(task) {
     reporter_count: issue.report_count || 1,
     description: issue.ai_reason || 'Assigned civic issue',
     before_image_url: task.beforePhotoUrl || null,
+    before_image_fallback_url: task.beforePhotoFallbackUrl || null,
     ward_name_or_number: issue.ward_name_or_number ?? null,
     ward_incharge: issue.ward_incharge ?? null,
     created_at: issue.created_at || task.assigned_at,
@@ -395,6 +396,7 @@ export async function analyzeWorkerProof({
 export async function submitWorkerProof({
   taskId,
   draftId = null,
+  draftToken = null,
   file,
   lat,
   lng,
@@ -412,6 +414,9 @@ export async function submitWorkerProof({
     formData.append('lng', String(lng))
     if (draftId) {
       formData.append('draftId', draftId)
+    }
+    if (draftToken) {
+      formData.append('draftToken', draftToken)
     }
     if (accuracy !== null && accuracy !== undefined) {
       formData.append('accuracy', String(accuracy))
@@ -438,6 +443,7 @@ export async function submitWorkerProof({
       mismatchType: data.mismatchType || (data.status === 'closed' ? 'none' : 'mismatch'),
       distance_from_incident_m: Math.round(data.gps_distance_m || 0),
       after_image_url: data.afterPhotoUrl,
+      after_image_fallback_url: data.afterPhotoFallbackUrl || null,
       status:
         data.status === 'closed'
           ? 'Resolved'

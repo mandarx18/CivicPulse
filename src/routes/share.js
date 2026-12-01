@@ -65,6 +65,8 @@ function sendDefaultInchargePhoto(res) {
 
 export function createShareRouter({
   getIssueWithPhoto,
+  getAfterPhotoPath,
+  getReportPhotoPath,
   downloadPhotoBuffer,
   signPhoto,
 } = {}) {
@@ -82,6 +84,32 @@ export function createShareRouter({
     return hydrateIssueAccountability(issue);
   });
 
+  const fetchAfterPhotoPath = getAfterPhotoPath || (async (issueId) => {
+    const verification = unwrap(
+      await supabase
+        .from('verifications')
+        .select('after_photo_path')
+        .eq('issue_id', issueId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      'Could not load verification photo'
+    );
+    return verification?.after_photo_path || null;
+  });
+
+  const fetchReportPhotoPath = getReportPhotoPath || (async (reportId) => {
+    const report = unwrap(
+      await supabase
+        .from('reports')
+        .select('photo_path')
+        .eq('id', reportId)
+        .maybeSingle(),
+      'Could not load report photo'
+    );
+    return report?.photo_path || null;
+  });
+
   const getSignedUrl = signPhoto || ((photoPath) => signedPhotoUrl(photoPath, 604_800));
 
   const fetchPhotoBytes = downloadPhotoBuffer || (async (photoPath) => {
@@ -94,6 +122,20 @@ export function createShareRouter({
       contentType: blob.type || 'image/jpeg',
     };
   });
+
+  async function sendStorageImage(res, photoPath, filename = null) {
+    const { buffer, contentType } = await fetchPhotoBytes(photoPath);
+    const headers = {
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (filename) {
+      headers['Content-Disposition'] = `inline; filename="${filename}"`;
+    }
+    res.set(headers);
+    return res.send(buffer);
+  }
 
   router.get('/ward/default-photo', sharePageLimiter, (_req, res) => {
     return sendDefaultInchargePhoto(res);
@@ -110,13 +152,7 @@ export function createShareRouter({
     if (!ward) throw new AppError(404, 'Ward not found');
 
     if (ward.incharge_photo_path) {
-      const { buffer, contentType } = await fetchPhotoBytes(ward.incharge_photo_path);
-      res.set({
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=3600',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      return res.send(buffer);
+      return sendStorageImage(res, ward.incharge_photo_path);
     }
 
     if (String(ward.incharge_name || '').trim().toLowerCase() === 'meera nair') {
@@ -144,13 +180,7 @@ export function createShareRouter({
 
     const photoPath = issue.ward_incharge_photo_path || ward?.incharge_photo_path;
     if (photoPath) {
-      const { buffer, contentType } = await fetchPhotoBytes(photoPath);
-      res.set({
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=3600',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      return res.send(buffer);
+      return sendStorageImage(res, photoPath);
     }
 
     const inchargeName = String(ward?.incharge_name || issue.ward_incharge || '').trim().toLowerCase();
@@ -168,17 +198,30 @@ export function createShareRouter({
     const issue = await fetchIssue(idParsed.data);
     if (!issue) throw new AppError(404, 'Issue not found');
 
-    const photoPath = issue.reports?.[0]?.photo_path || issue.before_photo_path;
+    const photoPath = issue.reports?.find((r) => r?.photo_path)?.photo_path || issue.before_photo_path;
     if (!photoPath) throw new AppError(404, 'Issue photo not found');
 
-    const { buffer, contentType } = await fetchPhotoBytes(photoPath);
-    res.set({
-      'Content-Type': contentType,
-      'Content-Disposition': `inline; filename="civicpulse-issue-${issue.id}.jpg"`,
-      'Cache-Control': 'public, max-age=3600',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    res.send(buffer);
+    return sendStorageImage(res, photoPath, `civicpulse-issue-${issue.id}.jpg`);
+  }));
+
+  router.get('/issue/:id/after-image', sharePageLimiter, asyncRoute(async (req, res) => {
+    const idParsed = issueIdSchema.safeParse(req.params.id);
+    if (!idParsed.success) throw new AppError(400, 'Invalid issue ID');
+
+    const photoPath = await fetchAfterPhotoPath(idParsed.data);
+    if (!photoPath) throw new AppError(404, 'Verification photo not found');
+
+    return sendStorageImage(res, photoPath, `civicpulse-after-${idParsed.data}.jpg`);
+  }));
+
+  router.get('/report/:id/image', sharePageLimiter, asyncRoute(async (req, res) => {
+    const idParsed = issueIdSchema.safeParse(req.params.id);
+    if (!idParsed.success) throw new AppError(400, 'Invalid report ID');
+
+    const photoPath = await fetchReportPhotoPath(idParsed.data);
+    if (!photoPath) throw new AppError(404, 'Report photo not found');
+
+    return sendStorageImage(res, photoPath, `civicpulse-report-${idParsed.data}.jpg`);
   }));
 
   router.get('/issue/:id', sharePageLimiter, asyncRoute(async (req, res) => {

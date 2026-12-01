@@ -19,6 +19,7 @@ import { CivicTileLayer, MapViewportSync } from '../components/CivicMapLayers'
 import { CIVIC_PIN_ICON } from '../features/mapIcons'
 import { LiveCameraUpload } from '../components/LiveCameraUpload'
 import { LiveGpsAttendance } from '../components/LiveGpsAttendance'
+import { ResilientImage } from '../components/ResilientImage'
 import { WardInfoSection } from '../components/WardInfoSection'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC } from '../features/priority'
@@ -189,6 +190,7 @@ export function WorkerTaskDetailPage() {
       const result = await submitWorkerProof({
         taskId: task.id,
         draftId: proofAnalysis?.draft_id || null,
+        draftToken: proofAnalysis?.draft_token || null,
         file: proofFile,
         lat: proofLocation.lat,
         lng: proofLocation.lng,
@@ -215,6 +217,7 @@ export function WorkerTaskDetailPage() {
           confidence: result.confidence,
           mismatchType: result.mismatchType,
           after_image_url: result.after_image_url,
+          after_image_fallback_url: result.after_image_fallback_url || null,
           distance_from_incident_m: result.distance_from_incident_m,
         },
       } : current)
@@ -774,30 +777,35 @@ export function WorkerTaskDetailPage() {
                 </div>
               )}
 
-              {(task.before_image_url || task.evidence?.after_image_url) && (
+              {(task.before_image_url ||
+                task.before_image_fallback_url ||
+                task.evidence?.after_image_url ||
+                task.evidence?.after_image_fallback_url) && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {task.before_image_url && (
+                  {(task.before_image_url || task.before_image_fallback_url) && (
                     <div>
                       <p className="mb-1.5 font-mono text-[11px] font-bold uppercase text-slate-600">
                         Before Photo (Citizen Report)
                       </p>
                       <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                        <img
+                        <ResilientImage
                           src={task.before_image_url}
+                          fallbackSrc={task.before_image_fallback_url}
                           alt={`Before photo for ${task.tracking_code}`}
                           className="h-60 w-full object-contain"
                         />
                       </div>
                     </div>
                   )}
-                  {task.evidence?.after_image_url && (
+                  {(task.evidence?.after_image_url || task.evidence?.after_image_fallback_url) && (
                     <div>
                       <p className="mb-1.5 font-mono text-[11px] font-bold uppercase text-slate-600">
                         After Photo (Worker Proof)
                       </p>
                       <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                        <img
+                        <ResilientImage
                           src={task.evidence.after_image_url}
+                          fallbackSrc={task.evidence.after_image_fallback_url}
                           alt={`After-resolution proof for ${task.tracking_code}`}
                           className="h-60 w-full object-contain"
                         />

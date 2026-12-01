@@ -3,9 +3,13 @@ import { z } from 'zod';
 import { asyncRoute, AppError } from '../lib/errors.js';
 import { distanceMeters } from '../lib/geo.js';
 import { verifyResolution } from '../lib/gemini.js';
-import { consumeAnalysisDraft, createAnalysisDraft } from '../lib/analysisDrafts.js';
+import {
+  consumeOrVerifyAnalysisDraft,
+  createAnalysisDraft,
+  createSignedAnalysisDraft,
+} from '../lib/analysisDrafts.js';
 import { evaluateResolutionProof } from '../lib/verification.js';
-import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
+import { resolvePhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { uploadLiveEvidence } from '../middleware/upload.js';
 import { hydrateIssuesAccountability } from '../services/accountability.js';
 import { syncUser } from '../services/users.js';
@@ -39,11 +43,17 @@ router.get('/tasks', asyncRoute(async (req, res) => {
   const worker = await syncUser(req.auth);
   const tasks = unwrap(await supabase.from('tasks').select('*, issue:issues(*, reports(photo_path))').eq('worker_id', worker.id).in('status', ['assigned', 'in_progress']).order('assigned_at'), 'Could not load tasks');
   const hydratedIssues = await hydrateIssuesAccountability(tasks.map((task) => task.issue));
-  const result = await Promise.all(tasks.map(async (task, index) => ({
-    ...task,
-    issue: hydratedIssues[index],
-    beforePhotoUrl: await signedPhotoUrl(task.issue.reports?.[0]?.photo_path)
-  })));
+  const result = await Promise.all(tasks.map(async (task, index) => {
+    const issue = hydratedIssues[index];
+    const beforePath = task.issue?.reports?.find((report) => report?.photo_path)?.photo_path;
+    const beforeFallbackUrl = beforePath && issue?.id ? `/api/share/issue/${issue.id}/image` : null;
+    return {
+      ...task,
+      issue,
+      beforePhotoUrl: await resolvePhotoUrl(beforePath, beforeFallbackUrl),
+      beforePhotoFallbackUrl: beforeFallbackUrl,
+    };
+  }));
   res.json(result);
 }));
 
@@ -66,7 +76,7 @@ async function loadActiveWorkerTaskWithBefore(taskId, workerId) {
     'Could not load task'
   );
   if (!task) throw new AppError(404, 'Active task not found');
-  const beforePath = task.issue.reports?.[0]?.photo_path;
+  const beforePath = task.issue.reports?.find((report) => report?.photo_path)?.photo_path;
   if (!beforePath) throw new AppError(409, 'Issue has no before photo');
   const before = unwrap(
     await supabase.storage.from(config.SUPABASE_STORAGE_BUCKET).download(beforePath),
@@ -93,6 +103,7 @@ router.post('/tasks/:id/analyze-proof', uploadLiveEvidence, asyncRoute(async (re
     instruction: motionChallenge?.instruction,
   });
   const draftId = createAnalysisDraft(req.file, ai);
+  const draftToken = createSignedAnalysisDraft(req.file, ai, draftId, Date.now(), config.CLERK_SECRET_KEY);
   const hasGps = Number.isFinite(input.lat) && Number.isFinite(input.lng);
   const gpsDistance = hasGps ? distanceMeters(task.issue.lat, task.issue.lng, input.lat, input.lng) : null;
   const outcome = hasGps
@@ -100,6 +111,7 @@ router.post('/tasks/:id/analyze-proof', uploadLiveEvidence, asyncRoute(async (re
     : evaluateResolutionProof({ ai, gpsDistanceMeters: 0, motionChallenge });
   res.json({
     draft_id: draftId,
+    draft_token: draftToken,
     detected_scene: ai.detectedScene || null,
     same_place: Boolean(ai.samePlace),
     issue_resolved: Boolean(ai.issueResolved),
@@ -120,6 +132,7 @@ router.post('/tasks/:id/verify', uploadLiveEvidence, asyncRoute(async (req, res)
     lat: z.coerce.number().min(-90).max(90),
     lng: z.coerce.number().min(-180).max(180),
     draftId: z.string().uuid().optional(),
+    draftToken: z.string().max(4096).optional(),
   }).parse(req.body);
   const motionChallenge = parseMotionChallenge(req.body?.motionChallenge);
   const worker = await syncUser(req.auth);
@@ -128,7 +141,9 @@ router.post('/tasks/:id/verify', uploadLiveEvidence, asyncRoute(async (req, res)
     unwrap(await supabase.from('issues').update({ status: 'pending_verify', updated_at: new Date().toISOString() }).eq('id', task.issue_id), 'Could not queue verification');
     await supabase.from('status_history').insert({ issue_id: task.issue_id, changed_by: worker.id, from_status: task.issue.status, to_status: 'pending_verify', note: 'Worker submitted after-photo for AI verification' });
   }
-  const cachedAi = input.draftId ? consumeAnalysisDraft(input.draftId, req.file) : null;
+  const cachedAi = input.draftId
+    ? consumeOrVerifyAnalysisDraft(input.draftId, input.draftToken, req.file, Date.now(), config.CLERK_SECRET_KEY)
+    : null;
   const ai = cachedAi || (await verifyResolution(beforeFile, req.file, {
     sequenceFiles: req.sequenceFiles,
     instruction: motionChallenge?.instruction,
@@ -144,7 +159,16 @@ router.post('/tasks/:id/verify', uploadLiveEvidence, asyncRoute(async (req, res)
   unwrap(await supabase.from('issues').update({ status, needs_review: status === 'reopened', updated_at: new Date().toISOString() }).eq('id', task.issue_id), 'Could not update issue status');
   unwrap(await supabase.from('tasks').update({ status: outcome.taskStatus, completed_at: new Date().toISOString() }).eq('id', task.id), 'Could not finish task');
   await supabase.from('status_history').insert({ issue_id: task.issue_id, changed_by: worker.id, from_status: 'pending_verify', to_status: status, note: `${verdict}: ${outcome.reason}` });
-  res.status(201).json({ ...verification, status, uiStatus: outcome.uiStatus, mismatchType: outcome.mismatchType, detected_scene: outcome.detectedScene, afterPhotoUrl: await signedPhotoUrl(afterPath) });
+  const afterFallbackUrl = `/api/share/issue/${task.issue_id}/after-image`;
+  res.status(201).json({
+    ...verification,
+    status,
+    uiStatus: outcome.uiStatus,
+    mismatchType: outcome.mismatchType,
+    detected_scene: outcome.detectedScene,
+    afterPhotoUrl: await resolvePhotoUrl(afterPath, afterFallbackUrl),
+    afterPhotoFallbackUrl: afterFallbackUrl,
+  });
 }));
 
 export default router;

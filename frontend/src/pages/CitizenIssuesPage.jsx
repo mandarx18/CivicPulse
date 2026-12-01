@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { CitizenDashboardLayout } from '../components/CitizenDashboardLayout'
 import { AccountabilityShareSection } from '../components/AccountabilityShareSection'
+import { ResilientImage } from '../components/ResilientImage'
 import { WardInfoSection } from '../components/WardInfoSection'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, STATE_MACHINE_STEPS } from '../features/priority'
@@ -489,7 +490,7 @@ export function CitizenIssuesPage() {
                   />
                 </div>
 
-                {selectedIncident.image_preview_url && (
+                {(selectedIncident.image_preview_url || selectedIncident.image_fallback_url) && (
                   <div className="mt-5">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#566070]">
@@ -500,8 +501,9 @@ export function CitizenIssuesPage() {
                       </span>
                     </div>
                     <div className="overflow-hidden rounded-2xl border-2 border-[#0E1116] bg-[#0E1116]">
-                      <img
+                      <ResilientImage
                         src={selectedIncident.image_preview_url}
+                        fallbackSrc={selectedIncident.image_fallback_url}
                         alt={`Submitted evidence for ${selectedIncident.tracking_code}`}
                         className="max-h-64 w-full object-contain"
                       />
@@ -514,6 +516,10 @@ export function CitizenIssuesPage() {
                   const proofPhotoUrl =
                     selectedIncident.evidence.after_image_url ||
                     selectedIncident.evidence.afterPhotoUrl
+                  const proofFallbackUrl =
+                    selectedIncident.evidence.after_image_fallback_url ||
+                    selectedIncident.evidence.afterPhotoFallbackUrl ||
+                    null
                   const verdictText = selectedIncident.evidence.verdict
                     ? `${selectedIncident.evidence.verdict[0].toUpperCase()}${selectedIncident.evidence.verdict.slice(1)}`
                     : 'Pending'
@@ -533,7 +539,7 @@ export function CitizenIssuesPage() {
                         </span>
                       </div>
 
-                      {proofPhotoUrl && (
+                      {(proofPhotoUrl || proofFallbackUrl) && (
                         <div className="mt-3">
                           <div className="mb-1.5 flex items-center justify-between gap-2">
                             <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0F7A38]">
@@ -544,8 +550,9 @@ export function CitizenIssuesPage() {
                             </span>
                           </div>
                           <div className="overflow-hidden rounded-xl border-2 border-[#0E1116] bg-[#0E1116]">
-                            <img
+                            <ResilientImage
                               src={proofPhotoUrl}
+                              fallbackSrc={proofFallbackUrl}
                               alt={`Worker proof-of-resolution for ${selectedIncident.tracking_code}`}
                               className="max-h-64 w-full object-contain"
                             />

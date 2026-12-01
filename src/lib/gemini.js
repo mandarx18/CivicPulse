@@ -35,9 +35,12 @@ const REFERENCE_EXAMPLES = [
 
 async function generate(parts, responseSchema) {
   let lastFailure = '';
+  const deadlineMs = Date.now() + 45_000;
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs < 3_000) break;
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -46,7 +49,7 @@ async function generate(parts, responseSchema) {
             contents: [{ role: 'user', parts }],
             generationConfig: { responseMimeType: 'application/json', responseSchema, temperature: 0.1 }
           }),
-          signal: AbortSignal.timeout(20_000)
+          signal: AbortSignal.timeout(Math.min(15_000, remainingMs))
         });
         if (response.ok) {
           const body = await response.json();

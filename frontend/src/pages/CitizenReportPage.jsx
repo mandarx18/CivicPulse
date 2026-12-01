@@ -176,6 +176,7 @@ export function CitizenReportPage() {
     try {
       const res = await submitCitizenReport({
         draftId: analysisDraft.draft_id,
+        draftToken: analysisDraft.draft_token || null,
         category: selectedCategory,
         duplicateIncidentId: duplicateChoice,
         file,

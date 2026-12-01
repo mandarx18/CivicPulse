@@ -17,6 +17,7 @@ import {
 import { AdminDashboardLayout } from '../components/AdminDashboardLayout'
 import { AccountabilityShareSection } from '../components/AccountabilityShareSection'
 import { CivicTileLayer, MapViewportSync } from '../components/CivicMapLayers'
+import { ResilientImage } from '../components/ResilientImage'
 import { WardInfoSection } from '../components/WardInfoSection'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC, STATE_MACHINE_STEPS } from '../features/priority'
@@ -722,30 +723,36 @@ export function AdminIssuesPage() {
                   )}
 
                   {(selectedIncident.image_preview_url ||
-                    selectedIncident.evidence?.after_image_url) && (
+                    selectedIncident.image_fallback_url ||
+                    selectedIncident.evidence?.after_image_url ||
+                    selectedIncident.evidence?.after_image_fallback_url) && (
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      {selectedIncident.image_preview_url && (
+                      {(selectedIncident.image_preview_url ||
+                        selectedIncident.image_fallback_url) && (
                         <div>
                           <p className="mb-1 font-mono text-[10px] font-bold uppercase text-slate-600">
                             Before (Citizen Photo)
                           </p>
                           <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
-                            <img
+                            <ResilientImage
                               src={selectedIncident.image_preview_url}
+                              fallbackSrc={selectedIncident.image_fallback_url}
                               alt={`Before photo for ${selectedIncident.tracking_code}`}
                               className="h-40 w-full object-contain"
                             />
                           </div>
                         </div>
                       )}
-                      {selectedIncident.evidence?.after_image_url && (
+                      {(selectedIncident.evidence?.after_image_url ||
+                        selectedIncident.evidence?.after_image_fallback_url) && (
                         <div>
                           <p className="mb-1 font-mono text-[10px] font-bold uppercase text-slate-600">
                             After (Worker Proof Photo)
                           </p>
                           <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
-                            <img
+                            <ResilientImage
                               src={selectedIncident.evidence.after_image_url}
+                              fallbackSrc={selectedIncident.evidence.after_image_fallback_url}
                               alt={`After proof for ${selectedIncident.tracking_code}`}
                               className="h-40 w-full object-contain"
                             />
@@ -772,10 +779,12 @@ export function AdminIssuesPage() {
                 </div>
               )}
 
-              {selectedIncident.image_preview_url && !selectedIncident.evidence && (
+              {(selectedIncident.image_preview_url || selectedIncident.image_fallback_url) &&
+                !selectedIncident.evidence && (
                 <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                  <img
+                  <ResilientImage
                     src={selectedIncident.image_preview_url}
+                    fallbackSrc={selectedIncident.image_fallback_url}
                     alt={`Citizen submission for ${selectedIncident.tracking_code}`}
                     className="max-h-52 w-full object-contain"
                   />
@@ -866,10 +875,12 @@ export function AdminIssuesPage() {
                     {selectedIncident.evidence?.reason || 'Review submitted worker evidence.'}
                   </p>
 
-                  {selectedIncident.evidence?.after_image_url && (
+                  {(selectedIncident.evidence?.after_image_url ||
+                    selectedIncident.evidence?.after_image_fallback_url) && (
                     <div className="mt-3 overflow-hidden rounded-lg border border-amber-200 bg-slate-900">
-                      <img
+                      <ResilientImage
                         src={selectedIncident.evidence.after_image_url}
+                        fallbackSrc={selectedIncident.evidence.after_image_fallback_url}
                         alt="Worker after-resolution evidence"
                         className="max-h-48 w-full object-contain"
                       />

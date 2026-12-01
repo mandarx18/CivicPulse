@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { asyncRoute, AppError } from '../lib/errors.js';
 import { priorityScore } from '../lib/geo.js';
-import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
+import { resolvePhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { wardInfoSchema } from '../lib/wardInfo.js';
 import { upload } from '../middleware/upload.js';
 import { hydrateIssuesAccountability } from '../services/accountability.js';
@@ -49,15 +49,17 @@ router.patch('/users/:clerkUserId/role', asyncRoute(async (req, res) => {
   });
 }));
 
-async function latestAdminVerification(verifications) {
+async function latestAdminVerification(verifications, issueId) {
   const sorted = [...(verifications ?? [])].sort(
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   );
   const latest = sorted.at(-1);
   if (!latest) return [];
+  const afterFallbackUrl = latest.after_photo_path && issueId ? `/api/share/issue/${issueId}/after-image` : null;
   return [{
     ...latest,
-    afterPhotoUrl: await signedPhotoUrl(latest.after_photo_path),
+    afterPhotoUrl: await resolvePhotoUrl(latest.after_photo_path, afterFallbackUrl),
+    afterPhotoFallbackUrl: afterFallbackUrl,
     after_photo_path: undefined,
   }];
 }
@@ -68,12 +70,17 @@ router.get('/issues', asyncRoute(async (req, res) => {
   if (req.query.category) query = query.eq('category', req.query.category);
   const issues = unwrap(await query.order('priority_score', { ascending: false }), 'Could not load issues');
   const hydrated = await hydrateIssuesAccountability(issues);
-  const result = await Promise.all(hydrated.map(async (issue) => ({
-    ...issue,
-    priority_score: priorityScore(issue.severity, issue.report_count, issue.created_at),
-    beforePhotoUrl: await signedPhotoUrl(issue.reports?.[0]?.photo_path),
-    verifications: await latestAdminVerification(issue.verifications),
-  })));
+  const result = await Promise.all(hydrated.map(async (issue) => {
+    const beforePath = issue.reports?.find((report) => report?.photo_path)?.photo_path;
+    const beforeFallbackUrl = beforePath ? `/api/share/issue/${issue.id}/image` : null;
+    return {
+      ...issue,
+      priority_score: priorityScore(issue.severity, issue.report_count, issue.created_at),
+      beforePhotoUrl: await resolvePhotoUrl(beforePath, beforeFallbackUrl),
+      beforePhotoFallbackUrl: beforeFallbackUrl,
+      verifications: await latestAdminVerification(issue.verifications, issue.id),
+    };
+  }));
   res.json(result);
 }));
 

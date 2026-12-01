@@ -342,6 +342,7 @@ export async function analyzeCitizenReport({
 
 export async function submitCitizenReport({
   draftId,
+  draftToken = null,
   category,
   duplicateIncidentId,
   file,
@@ -363,6 +364,7 @@ export async function submitCitizenReport({
     formData.append('deviceHash', deviceHash())
     formData.append('category', CATEGORY_TO_API[category] || category)
     if (draftId && !draftId.startsWith('local_draft_')) formData.append('draftId', draftId)
+    if (draftToken) formData.append('draftToken', draftToken)
     if (description) formData.append('description', description)
     if (accuracy !== null && accuracy !== undefined) formData.append('gpsAccuracy', String(accuracy))
     if (lightChallenge) formData.append('lightChallenge', JSON.stringify(lightChallenge))
@@ -490,6 +492,7 @@ export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
           reporter_count: issue.report_count || 1,
           description: report.description || issue.ai_reason,
           image_preview_url: report.photoUrl,
+          image_fallback_url: report.photoFallbackUrl || (issue.id ? `/api/share/issue/${issue.id}/image` : null),
           ward_name_or_number: issue.ward_name_or_number ?? null,
           ward_incharge: issue.ward_incharge ?? null,
           ward_incharge_photo_url: issue.wardInchargePhotoUrl ?? null,
@@ -506,6 +509,7 @@ export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
             verdict: verification.verdict,
             reason: verification.reason,
             after_image_url: verification.afterPhotoUrl || null,
+            after_image_fallback_url: verification.afterPhotoFallbackUrl || null,
             captured_at: verification.created_at,
             distance_from_incident_m:
               verification.gps_distance_m !== undefined && verification.gps_distance_m !== null
