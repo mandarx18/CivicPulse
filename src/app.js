@@ -15,6 +15,7 @@ import issuesRouter from './routes/issues.js';
 import shareRouter from './routes/share.js';
 import { syncUser } from './services/users.js';
 import { asyncRoute } from './lib/errors.js';
+import { flagOverdueIssues } from './jobs/overdueIssuesJob.js';
 
 export const app = express();
 const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,6 +33,13 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'civicpulse-api' }));
+app.get('/api/cron/overdue', asyncRoute(async (req, res) => {
+  if (!config.CRON_SECRET || req.headers.authorization !== `Bearer ${config.CRON_SECRET}`) {
+    throw new AppError(401, 'Unauthorized cron request');
+  }
+  const updated = await flagOverdueIssues();
+  res.json({ ok: true, updated });
+}));
 app.get('/api/me', requireAuth, asyncRoute(async (req, res) => {
   const user = await syncUser(req.auth);
   res.json({ id: user.id, clerkUserId: user.clerk_user_id, role: user.role, name: user.name, ward: user.ward });
@@ -41,6 +49,7 @@ app.use('/api/admin', requireAuth, allowRoles('admin'), adminRouter);
 app.use('/api/worker', requireAuth, allowRoles('worker'), workerRouter);
 app.use('/api', issuesRouter);
 app.use('/share', shareRouter);
+app.use('/api/share', shareRouter);
 
 app.use('/api', (_req, _res, next) => next(new AppError(404, 'API route not found')));
 app.use(express.static(frontendDirectory));

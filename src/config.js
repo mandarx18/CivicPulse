@@ -16,7 +16,8 @@ const schema = z.object({
   GEMINI_API_KEY: z.string().min(1),
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   ACCOUNTABILITY_THRESHOLD_DAYS: z.coerce.number().int().min(1).default(2),
-  PUBLIC_BASE_URL: z.string().url().optional().or(z.literal('')).default('')
+  PUBLIC_BASE_URL: z.string().url().optional().or(z.literal('')).default(''),
+  CRON_SECRET: z.string().min(16).optional().default('')
 });
 
 const parsed = schema.safeParse(process.env);
