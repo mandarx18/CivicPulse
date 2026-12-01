@@ -92,11 +92,22 @@ export function CitizenIssuesPage() {
 
   useEffect(() => {
     let active = true
-    fetchCitizenIncidents({ getToken, isClerkMode }).then((res) => {
-      if (active) applyLoadedIncidents(res)
-    })
+    const load = () => {
+      fetchCitizenIncidents({ getToken, isClerkMode }).then((res) => {
+        if (active) applyLoadedIncidents(res)
+      })
+    }
+    load()
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    window.addEventListener('storage', load)
+    document.addEventListener('visibilitychange', handleVisibility)
     return () => {
       active = false
+      window.removeEventListener('storage', load)
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
   }, [getToken, isClerkMode, applyLoadedIncidents])
 
@@ -325,10 +336,18 @@ export function CitizenIssuesPage() {
                       <Users className="h-3.5 w-3.5 text-civic-blue" aria-hidden="true" />
                       {item.reporter_count} unique reporter{item.reporter_count === 1 ? '' : 's'}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      Updated {formatTimestamp(item.updated_at)}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {(item.evidence?.after_image_url || item.evidence?.afterPhotoUrl) && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          Proof Photo
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        Updated {formatTimestamp(item.updated_at)}
+                      </span>
+                    </div>
                   </div>
                 </button>
               )
@@ -428,32 +447,77 @@ export function CitizenIssuesPage() {
               </div>
 
               {selectedIncident.image_preview_url && (
-                <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                  <img
-                    src={selectedIncident.image_preview_url}
-                    alt={`Submitted evidence for ${selectedIncident.tracking_code}`}
-                    className="max-h-60 w-full object-contain"
-                  />
+                <div className="mt-5">
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Reported Issue Photo (Before)
+                  </p>
+                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+                    <img
+                      src={selectedIncident.image_preview_url}
+                      alt={`Submitted evidence for ${selectedIncident.tracking_code}`}
+                      className="max-h-60 w-full object-contain"
+                    />
+                  </div>
                 </div>
               )}
 
               {/* Proof-of-Resolution Evidence Box */}
-              {selectedIncident.evidence && (
-                <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-950">
-                      <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                      Proof-of-Resolution Evidence
-                    </span>
-                    <span className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-emerald-900">
-                      Advisory: {selectedIncident.evidence.verdict}
-                    </span>
+              {selectedIncident.evidence && (() => {
+                const proofPhotoUrl =
+                  selectedIncident.evidence.after_image_url ||
+                  selectedIncident.evidence.afterPhotoUrl
+                const verdictText = selectedIncident.evidence.verdict
+                  ? `${selectedIncident.evidence.verdict[0].toUpperCase()}${selectedIncident.evidence.verdict.slice(1)}`
+                  : 'Pending'
+                const hasDistance =
+                  selectedIncident.evidence.distance_from_incident_m !== null &&
+                  selectedIncident.evidence.distance_from_incident_m !== undefined
+
+                return (
+                  <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-950">
+                        <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                        Proof-of-Resolution Evidence
+                      </span>
+                      <span className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-emerald-900">
+                        Advisory: {verdictText}
+                      </span>
+                    </div>
+
+                    {proofPhotoUrl && (
+                      <div className="mt-3">
+                        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
+                          Worker Proof-of-Resolution Photo (After)
+                        </p>
+                        <div className="overflow-hidden rounded-lg border border-emerald-200 bg-slate-900">
+                          <img
+                            src={proofPhotoUrl}
+                            alt={`Worker proof-of-resolution for ${selectedIncident.tracking_code}`}
+                            className="max-h-64 w-full object-contain"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="mt-2 text-xs leading-relaxed text-emerald-900">
+                      {selectedIncident.evidence.reason}
+                    </p>
+
+                    {(selectedIncident.evidence.captured_at || hasDistance) && (
+                      <p className="mt-1.5 font-mono text-[11px] text-emerald-800">
+                        {selectedIncident.evidence.captured_at
+                          ? `Uploaded ${formatTimestamp(selectedIncident.evidence.captured_at)}`
+                          : ''}
+                        {selectedIncident.evidence.captured_at && hasDistance ? ' · ' : ''}
+                        {hasDistance
+                          ? `${selectedIncident.evidence.distance_from_incident_m}m from incident pin`
+                          : ''}
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-emerald-900">
-                    {selectedIncident.evidence.reason}
-                  </p>
-                </div>
-              )}
+                )
+              })()}
 
               {/* Chronological Audit Timeline */}
               <div className="mt-6">

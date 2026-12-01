@@ -433,6 +433,7 @@ export async function submitWorkerProof({
     evidence_id: evidenceRecord.id,
     verdict: evidenceRecord.verdict,
     reason: evidenceRecord.reason,
+    after_image_url: evidenceRecord.after_image_url,
     distance_from_incident_m: distM,
     status: nextStatus,
   }
