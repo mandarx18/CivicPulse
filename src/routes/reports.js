@@ -11,6 +11,7 @@ import {
   isScreenReplaySuspect,
   isValidCivicClassification,
 } from '../lib/gemini.js';
+import { consumeAnalysisDraft, createAnalysisDraft } from '../lib/analysisDrafts.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { optionalAuth, requireAuth, allowRoles } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
@@ -25,7 +26,8 @@ const reportInput = z.object({
   description: z.string().trim().max(1000).optional().default(''),
   deviceHash: z.string().trim().min(8).max(128),
   gpsAccuracy: z.coerce.number().min(0).max(100000).optional(),
-  category: z.enum(['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other']).optional()
+  category: z.enum(['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other']).optional(),
+  draftId: z.string().uuid().optional()
 });
 
 const analyzeInput = reportInput.pick({ lat: true, lng: true, description: true });
@@ -84,6 +86,7 @@ router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (
   const input = analyzeInput.parse(req.body);
   const lightChallenge = parseLightChallenge(req.body?.lightChallenge);
   const ai = await classifyImage(req.file, input.description);
+  const draftId = createAnalysisDraft(req.file, ai);
   const isCivicIssue = isValidCivicClassification(ai);
   const isScreenReplayBlocked =
     isScreenReplayDetected(ai) ||
@@ -98,7 +101,7 @@ router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (
   const candidates =
     isCivicIssue && !isScreenReplayBlocked ? await nearbyIssues(input.lat, input.lng, ai.category) : [];
   res.json({
-    draft_id: randomUUID(), category: ai.category, severity_suggestion: ai.severity,
+    draft_id: draftId, category: ai.category, severity_suggestion: ai.severity,
     confidence: ai.confidence, reason: ai.reason, ai_available: true,
     is_civic_issue: isCivicIssue,
     is_screen_replay: isScreenReplayBlocked,
@@ -130,7 +133,13 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
   if (recent.length >= 5) throw new AppError(429, 'Hourly report limit reached');
 
   const citizen = req.auth ? await syncUser(req.auth) : null;
-  const ai = await classifyImage(req.file, input.description);
+  let ai;
+  if (input.draftId) {
+    ai = consumeAnalysisDraft(input.draftId, req.file);
+    if (!ai) throw new AppError(409, 'Analysis expired or the photo changed. Analyze the photo again before submitting.');
+  } else {
+    ai = await classifyImage(req.file, input.description);
+  }
   if (!isValidCivicClassification(ai)) {
     throw new AppError(
       422,

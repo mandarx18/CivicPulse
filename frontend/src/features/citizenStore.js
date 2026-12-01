@@ -332,6 +332,7 @@ export async function analyzeCitizenReport({
 }
 
 export async function submitCitizenReport({
+  draftId,
   category,
   duplicateIncidentId,
   file,
@@ -351,6 +352,7 @@ export async function submitCitizenReport({
     formData.append('lng', String(lng))
     formData.append('deviceHash', deviceHash())
     formData.append('category', CATEGORY_TO_API[category] || category)
+    if (draftId && !draftId.startsWith('local_draft_')) formData.append('draftId', draftId)
     if (description) formData.append('description', description)
     if (accuracy !== null && accuracy !== undefined) formData.append('gpsAccuracy', String(accuracy))
     if (lightChallenge) formData.append('lightChallenge', JSON.stringify(lightChallenge))

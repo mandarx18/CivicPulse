@@ -2,7 +2,7 @@ import { config } from '../config.js';
 import { AppError } from './errors.js';
 
 const categories = ['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other'];
-const models = [...new Set([config.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'])];
+const models = [...new Set([config.GEMINI_MODEL, 'gemini-3.5-flash-lite'])];
 
 async function generate(parts, responseSchema) {
   let lastFailure = '';
@@ -27,7 +27,10 @@ async function generate(parts, responseSchema) {
         }
 
         lastFailure = await response.text();
-        if (response.status < 500 && ![404, 429].includes(response.status)) {
+        if (response.status === 429) {
+          throw new AppError(429, 'Gemini API quota reached', lastFailure);
+        }
+        if (response.status < 500 && response.status !== 404) {
           throw new AppError(502, 'AI service rejected the request', lastFailure);
         }
       } catch (error) {
