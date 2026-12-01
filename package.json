@@ -12,6 +12,7 @@
     "start": "node src/server.js",
     "start:all": "npm run build && npm start",
     "evaluation:manifest": "node scripts/build-evaluation-manifest.js",
+    "evaluation:gemini": "node scripts/evaluate-gemini.js",
     "test": "node --test"
   },
   "dependencies": {
