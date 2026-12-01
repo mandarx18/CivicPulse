@@ -23,7 +23,7 @@ function AuthShell({ title, subtitle, alternateText, alternateLabel, alternateTo
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10 sm:px-6">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-3 py-6 sm:px-6 sm:py-10">
         <div className="mb-6 text-center">
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-navy-900">
             {title}
@@ -99,6 +99,11 @@ export function SignInPage() {
                 colorPrimary: '#0F172A',
                 colorText: '#020617',
                 borderRadius: '0.75rem',
+              },
+              elements: {
+                rootBox: 'w-full',
+                cardBox: 'w-full max-w-full',
+                card: 'w-full shadow-sm',
               },
             }}
           />
@@ -253,6 +258,11 @@ export function SignUpPage() {
                 colorPrimary: '#0F172A',
                 colorText: '#020617',
                 borderRadius: '0.75rem',
+              },
+              elements: {
+                rootBox: 'w-full',
+                cardBox: 'w-full max-w-full',
+                card: 'w-full shadow-sm',
               },
             }}
           />

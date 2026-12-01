@@ -316,26 +316,26 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <button
             type="button"
             onClick={captureLiveGps}
             disabled={acquiring}
-            className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg bg-navy-900 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800 disabled:opacity-60"
+            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-navy-900 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800 disabled:opacity-60 sm:px-3.5"
           >
             {acquiring ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
               <Crosshair className="h-4 w-4" aria-hidden="true" />
             )}
-            {acquiring ? 'Locking GPS...' : 'Capture Live GPS'}
+            <span>{acquiring ? 'Locking...' : 'Capture GPS'}</span>
           </button>
 
           <button
             type="button"
             aria-pressed={watching}
             onClick={toggleLiveWatch}
-            className={`inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors ${
+            className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors sm:px-3.5 ${
               watching
                 ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
                 : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
@@ -426,7 +426,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
       {/* Interactive Leaflet Map with Fallback */}
       <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
         {!tileError ? (
-          <div className="h-64 w-full">
+          <div className="h-56 w-full sm:h-64">
             <MapContainer
               center={[activeCoords.lat, activeCoords.lng]}
               zoom={16}
@@ -473,8 +473,8 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-600">
-          <span>Click anywhere on the map or drag the pin to refine exact hazard spot.</span>
+        <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+          <span>Tap map or drag the pin to refine exact hazard spot.</span>
           <div className="flex items-center gap-2 font-mono">
             <label htmlFor="manual-lat" className="sr-only">
               Latitude
@@ -490,7 +490,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
                 if (e.target.value === '') return
                 handleManualPin(Number(e.target.value), activeCoords.lng)
               }}
-              className="w-24 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-navy-900"
+              className="min-h-[38px] min-w-0 flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-navy-900 sm:w-28 sm:flex-none sm:text-[11px]"
               aria-label="Manual latitude"
             />
             <label htmlFor="manual-lng" className="sr-only">
@@ -507,7 +507,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
                 if (e.target.value === '') return
                 handleManualPin(activeCoords.lat, Number(e.target.value))
               }}
-              className="w-24 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-navy-900"
+              className="min-h-[38px] min-w-0 flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-navy-900 sm:w-28 sm:flex-none sm:text-[11px]"
               aria-label="Manual longitude"
             />
           </div>

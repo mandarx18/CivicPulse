@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  ArrowUp,
   Camera,
   CheckCircle2,
   Clock,
@@ -58,6 +59,17 @@ export function CitizenIssuesPage() {
 
   const [feedbackComment, setFeedbackComment] = useState('')
   const [feedbackSaving, setFeedbackSaving] = useState(false)
+  const listTopRef = useRef(null)
+  const detailRef = useRef(null)
+
+  const handleSelectIssue = (issueId) => {
+    setSelectedId(issueId)
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      requestAnimationFrame(() => {
+        detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }
 
   const applyLoadedIncidents = useCallback(
     (res) => {
@@ -188,14 +200,18 @@ export function CitizenIssuesPage() {
 
       {/* Filters & Search */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter issues by status">
+        <div
+          className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          role="group"
+          aria-label="Filter issues by status"
+        >
           {['All', ...STATE_MACHINE_STEPS].map((status) => (
             <button
               key={status}
               type="button"
               aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`min-h-[38px] cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
                 statusFilter === status
                   ? 'border-navy-900 bg-navy-900 text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -248,7 +264,7 @@ export function CitizenIssuesPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left list: Issue Status Cards */}
-          <div className="space-y-3 lg:col-span-5">
+          <div ref={listTopRef} className="scroll-mt-32 space-y-3 lg:col-span-5">
             {filteredIncidents.map((item) => {
               const isSelected = selectedIncident?.id === item.id
               const stepIdx = Math.max(0, STATE_MACHINE_STEPS.indexOf(item.status))
@@ -256,7 +272,7 @@ export function CitizenIssuesPage() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setSelectedId(item.id)}
+                  onClick={() => handleSelectIssue(item.id)}
                   className={`w-full cursor-pointer rounded-2xl border p-4 text-left transition-all ${
                     isSelected
                       ? 'border-navy-900 bg-white shadow-sm ring-1 ring-navy-900'
@@ -322,9 +338,22 @@ export function CitizenIssuesPage() {
           {/* Right detail: Timeline, GPS Attendance Record, Evidence & Feedback */}
           {selectedIncident && (
             <section
+              ref={detailRef}
               aria-labelledby="detail-heading"
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7"
+              className="scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-7"
             >
+              <div className="mb-3 flex justify-end lg:hidden">
+                <button
+                  type="button"
+                  onClick={() =>
+                    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-navy-900"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  Back to Issue List
+                </button>
+              </div>
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">

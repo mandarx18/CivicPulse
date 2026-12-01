@@ -49,8 +49,8 @@ export function HeroSection() {
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
+      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+        <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left column: Value prop & primary auth/report CTAs */}
           <div className="lg:col-span-7">
             <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-slate-100">
@@ -70,11 +70,11 @@ export function HeroSection() {
             </p>
 
             {/* Explicit Sign Up, Log In, and Report CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
               {isSignedIn ? (
                 <Link
                   to={homePath}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-white px-6 py-3 text-base font-bold text-navy-900 shadow-sm transition-colors hover:bg-slate-100"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-base font-bold text-navy-900 shadow-sm transition-colors hover:bg-slate-100 sm:w-auto"
                 >
                   <Camera className="h-5 w-5 text-civic-blue" aria-hidden="true" />
                   Go to Your Portal
@@ -84,14 +84,14 @@ export function HeroSection() {
                 <>
                   <Link
                     to="/sign-up"
-                    className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-white px-6 py-3 text-base font-bold text-navy-900 shadow-sm transition-colors hover:bg-slate-100"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-base font-bold text-navy-900 shadow-sm transition-colors hover:bg-slate-100 sm:w-auto"
                   >
                     <UserPlus className="h-5 w-5 text-civic-blue" aria-hidden="true" />
                     Sign Up to Report
                   </Link>
                   <Link
                     to="/sign-in"
-                    className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-white/30 bg-navy-800/80 px-6 py-3 text-base font-semibold text-white transition-colors hover:border-white hover:bg-navy-800"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-white/30 bg-navy-800/80 px-6 py-3 text-base font-semibold text-white transition-colors hover:border-white hover:bg-navy-800 sm:w-auto"
                   >
                     <LogIn className="h-5 w-5 text-sky-300" aria-hidden="true" />
                     Log In
@@ -101,7 +101,7 @@ export function HeroSection() {
 
               <a
                 href="#workflow"
-                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg px-4 py-3 text-sm font-semibold text-slate-200 underline-offset-4 transition-colors hover:text-white hover:underline"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-200 underline-offset-4 transition-colors hover:text-white hover:underline sm:w-auto"
               >
                 Explore the 6-Step Workflow
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUp,
   CheckCircle2,
   MapPin,
   RotateCcw,
@@ -72,6 +73,8 @@ export function AdminIssuesPage() {
   const [reviewError, setReviewError] = useState('')
   const [reviewing, setReviewing] = useState(false)
   const [actionMessage, setActionMessage] = useState('')
+  const queueTopRef = useRef(null)
+  const detailRef = useRef(null)
 
   const syncFormFromIncident = useCallback((inc) => {
     if (!inc) return
@@ -138,6 +141,11 @@ export function AdminIssuesPage() {
     setSelectedId(item.id)
     setActionMessage('')
     syncFormFromIncident(item)
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      requestAnimationFrame(() => {
+        detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
   }
 
   const kpis = useMemo(() => {
@@ -272,14 +280,18 @@ export function AdminIssuesPage() {
 
       {/* Filters & Search */}
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+        <div
+          className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          role="group"
+          aria-label="Filter by status"
+        >
           {['All', ...STATE_MACHINE_STEPS].map((status) => (
             <button
               key={status}
               type="button"
               aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`min-h-[38px] cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
                 statusFilter === status
                   ? 'border-navy-900 bg-navy-900 text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -349,7 +361,7 @@ export function AdminIssuesPage() {
             </span>
           </div>
         </div>
-        <div className="h-64 w-full">
+        <div className="h-56 w-full sm:h-64">
           <MapContainer center={mapCenter} zoom={14} className="h-full w-full" scrollWheelZoom={false}>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -398,7 +410,7 @@ export function AdminIssuesPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left Ranked Queue */}
-          <div className="space-y-3 lg:col-span-6">
+          <div ref={queueTopRef} className="scroll-mt-32 space-y-3 lg:col-span-6">
             {filteredIncidents.map((item) => {
               const isSelected = selectedIncident?.id === item.id
               return (
@@ -454,9 +466,22 @@ export function AdminIssuesPage() {
           {/* Right Inspector & Triage Controls */}
           {selectedIncident && (
             <section
+              ref={detailRef}
               aria-labelledby="admin-detail-heading"
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-6"
+              className="scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-6"
             >
+              <div className="mb-3 flex justify-end lg:hidden">
+                <button
+                  type="button"
+                  onClick={() =>
+                    queueTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-navy-900"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  Back to Issue Queue
+                </button>
+              </div>
               {actionMessage && (
                 <div
                   role="status"

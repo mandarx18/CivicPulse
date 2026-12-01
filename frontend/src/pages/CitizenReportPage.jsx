@@ -220,7 +220,7 @@ export function CitizenReportPage() {
         <div className="space-y-6 lg:col-span-5">
           <section
             aria-labelledby="details-submit-heading"
-            className="sticky top-32 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 lg:sticky lg:top-32"
           >
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-navy-900">
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />

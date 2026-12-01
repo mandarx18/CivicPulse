@@ -120,14 +120,18 @@ export function WorkerTasksPage() {
 
       {/* Filters & Search */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter assigned tasks">
+        <div
+          className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          role="group"
+          aria-label="Filter assigned tasks"
+        >
           {['All', 'Assigned', 'In Progress', 'Verification Pending', 'Resolved'].map((status) => (
             <button
               key={status}
               type="button"
               aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`min-h-[38px] cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
                 statusFilter === status
                   ? 'border-navy-900 bg-navy-900 text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'

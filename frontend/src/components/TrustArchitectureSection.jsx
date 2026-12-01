@@ -69,20 +69,20 @@ export function TrustArchitectureSection() {
         </div>
 
         {/* Bottom Conversion CTA */}
-        <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-2xl border border-navy-900 bg-navy-900 p-8 text-white md:flex-row md:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-5 rounded-2xl border border-navy-900 bg-navy-900 p-6 text-white sm:mt-14 sm:p-8 md:flex-row md:items-center">
           <div className="max-w-2xl">
-            <h3 className="font-display text-2xl font-extrabold tracking-tight text-white">
+            <h3 className="font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
               Ready to report an issue or access your ward console?
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-200">
               Create a citizen account in seconds or log in with your assigned municipal role.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             {isSignedIn ? (
               <Link
                 to={homePath}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-navy-900 transition-colors hover:bg-slate-100"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-navy-900 transition-colors hover:bg-slate-100 sm:w-auto"
               >
                 Continue to Portal
               </Link>
@@ -90,14 +90,14 @@ export function TrustArchitectureSection() {
               <>
                 <Link
                   to="/sign-in"
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-white/30 bg-navy-800 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-navy-700"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-white/30 bg-navy-800 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-navy-700 sm:w-auto"
                 >
                   <LogIn className="h-4 w-4" aria-hidden="true" />
                   Log In
                 </Link>
                 <Link
                   to="/sign-up"
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-navy-900 transition-colors hover:bg-slate-100"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-navy-900 transition-colors hover:bg-slate-100 sm:w-auto"
                 >
                   <UserPlus className="h-4 w-4 text-civic-blue" aria-hidden="true" />
                   Sign Up Free

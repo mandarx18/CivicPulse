@@ -153,12 +153,12 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {!cameraOpen ? (
             <button
               type="button"
               onClick={() => startCamera(facingMode)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800"
+              className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800 sm:w-auto"
             >
               <Video className="h-4 w-4" aria-hidden="true" />
               {file ? 'Retake Live Photo' : 'Open Live Camera'}
@@ -167,7 +167,7 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
             <button
               type="button"
               onClick={stopCameraStream}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 sm:w-auto"
             >
               <VideoOff className="h-4 w-4" aria-hidden="true" />
               Close Camera
@@ -189,7 +189,7 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
       {/* Active WebRTC Live Camera Viewfinder */}
       {cameraOpen && (
         <div className="mt-4 overflow-hidden rounded-xl border border-navy-900 bg-slate-950">
-          <div className="relative aspect-video w-full bg-black">
+          <div className="relative aspect-[4/3] w-full bg-black sm:aspect-video">
             <video
               ref={videoRef}
               autoPlay
@@ -202,11 +202,11 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
               LIVE CAMERA STREAM
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-900 px-4 py-3 text-white">
+          <div className="flex flex-col gap-2.5 bg-navy-900 px-3.5 py-3 text-white sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <button
               type="button"
               onClick={toggleFacingMode}
-              className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/25 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10"
+              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/25 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 sm:w-auto"
             >
               <SwitchCamera className="h-4 w-4" aria-hidden="true" />
               Switch Camera ({facingMode === 'environment' ? 'Rear' : 'Front'})
@@ -215,7 +215,7 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
             <button
               type="button"
               onClick={captureFromVideo}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-500"
+              className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:bg-emerald-500 sm:w-auto sm:text-xs"
             >
               <Camera className="h-4 w-4" aria-hidden="true" />
               Capture Live Photo

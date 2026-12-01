@@ -205,7 +205,7 @@ export function WorkerTaskDetailPage() {
                 type="button"
                 onClick={handleStartWork}
                 disabled={starting}
-                className="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-navy-800 disabled:opacity-60"
+                className="inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-navy-800 disabled:opacity-60 lg:w-auto"
               >
                 {starting ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -251,7 +251,7 @@ export function WorkerTaskDetailPage() {
                 </a>
               </div>
 
-              <div className="mt-4 h-64 overflow-hidden rounded-xl border border-slate-200">
+              <div className="mt-4 h-56 overflow-hidden rounded-xl border border-slate-200 sm:h-64">
                 <MapContainer
                   center={[task.lat, task.lng]}
                   zoom={16}
@@ -425,7 +425,7 @@ export function WorkerTaskDetailPage() {
                 </div>
 
                 <div className="lg:col-span-5">
-                  <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 lg:sticky lg:top-24">
                     <h3 className="font-display text-lg font-bold text-navy-900">
                       Submit Resolution Proof
                     </h3>

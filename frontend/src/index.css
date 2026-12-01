@@ -18,16 +18,41 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
   }
 
+  button, a, [role="button"] {
+    touch-action: manipulation;
+  }
+
   :focus-visible {
     outline: 3px solid #0369A1;
     outline-offset: 2px;
   }
+}
+
+/* Prevent iOS Safari automatic zoom on input focus while preserving desktop sizing */
+@media (max-width: 639px) {
+  input:not([type="range"]):not([type="radio"]):not([type="checkbox"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Comfortable touch-friendly range thumb for mobile sliders */
+input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {
