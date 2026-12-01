@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
+import { CircleMarker, MapContainer, Popup } from 'react-leaflet'
 import {
   AlertTriangle,
   ArrowRight,
@@ -362,11 +362,13 @@ export function AdminIssuesPage() {
           </div>
         </div>
         <div className="h-56 w-full sm:h-64">
-          <MapContainer center={mapCenter} zoom={14} className="h-full w-full" scrollWheelZoom={false}>
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+          <MapContainer
+            center={mapCenter}
+            zoom={14}
+            className="h-full w-full"
+            scrollWheelZoom={false}
+            style={{ backgroundColor: '#e2e8f0' }}
+          >
             {filteredIncidents.map((item) => {
               const color = TIER_COLORS[item.priority?.tier] || TIER_COLORS.Normal
               const isSelected = selectedIncident?.id === item.id

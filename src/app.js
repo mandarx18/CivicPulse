@@ -19,7 +19,13 @@ const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 const frontendDirectory = path.join(rootDirectory, 'frontend', 'dist');
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
-app.use(cors({ origin: config.FRONTEND_ORIGIN, credentials: true }));
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || config.authorizedParties.includes(origin)) return callback(null, true);
+    return callback(new AppError(403, 'Origin not allowed'));
+  },
+  credentials: true
+}));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
 

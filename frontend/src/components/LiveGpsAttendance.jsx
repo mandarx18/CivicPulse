@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { Circle, MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import {
   AlertTriangle,
@@ -76,7 +76,6 @@ function getGeoErrorMessage(err) {
 
 export function LiveGpsAttendance({ location, onLocationChange }) {
   const watchIdRef = useRef(null)
-  const tileErrorsRef = useRef(0)
   const mountedRef = useRef(true)
 
   const canUseGeo =
@@ -95,8 +94,6 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
     }
     return ''
   })
-  const [tileError, setTileError] = useState(false)
-
   const clearWatch = useCallback(() => {
     if (watchIdRef.current !== null && navigator.geolocation) {
       navigator.geolocation.clearWatch(watchIdRef.current)
@@ -423,58 +420,35 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
         </div>
       )}
 
-      {/* Interactive Leaflet Map with Fallback */}
+      {/* Interactive local coordinate canvas. GPS coordinates never leave the app for map tiles. */}
       <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
-        {!tileError ? (
-          <div className="h-56 w-full sm:h-64">
-            <MapContainer
-              center={[activeCoords.lat, activeCoords.lng]}
-              zoom={16}
-              className="h-full w-full"
-              scrollWheelZoom={false}
-            >
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                eventHandlers={{
-                  tileload: () => {
-                    tileErrorsRef.current = 0
-                  },
-                  tileerror: () => {
-                    tileErrorsRef.current += 1
-                    if (tileErrorsRef.current >= 4) {
-                      setTileError(true)
-                    }
-                  },
+        <div className="h-56 w-full sm:h-64">
+          <MapContainer
+            center={[activeCoords.lat, activeCoords.lng]}
+            zoom={16}
+            className="h-full w-full"
+            scrollWheelZoom={false}
+            style={{ backgroundColor: '#e2e8f0' }}
+          >
+            <RecenterMap lat={activeCoords.lat} lng={activeCoords.lng} />
+            {activeCoords.source === 'gps' && activeCoords.accuracy > 0 && (
+              <Circle
+                center={[activeCoords.lat, activeCoords.lng]}
+                radius={Math.min(activeCoords.accuracy, 500)}
+                pathOptions={{
+                  color: '#0369A1',
+                  fillColor: '#0369A1',
+                  fillOpacity: 0.12,
+                  weight: 1.5,
                 }}
               />
-              <RecenterMap lat={activeCoords.lat} lng={activeCoords.lng} />
-              {activeCoords.source === 'gps' && activeCoords.accuracy > 0 && (
-                <Circle
-                  center={[activeCoords.lat, activeCoords.lng]}
-                  radius={Math.min(activeCoords.accuracy, 500)}
-                  pathOptions={{
-                    color: '#0369A1',
-                    fillColor: '#0369A1',
-                    fillOpacity: 0.12,
-                    weight: 1.5,
-                  }}
-                />
-              )}
-              <InteractivePin position={activeCoords} onManualSelect={handleManualPin} />
-            </MapContainer>
-          </div>
-        ) : (
-          <div className="bg-slate-100 p-4 text-xs text-slate-700">
-            <p className="font-bold text-navy-900">Map tiles unavailable — coordinate fallback active</p>
-            <p className="mt-1">
-              Use <strong>Capture Live GPS</strong> above or adjust coordinates directly below.
-            </p>
-          </div>
-        )}
+            )}
+            <InteractivePin position={activeCoords} onManualSelect={handleManualPin} />
+          </MapContainer>
+        </div>
 
         <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600 sm:flex-row sm:items-center sm:justify-between">
-          <span>Tap map or drag the pin to refine exact hazard spot.</span>
+          <span>Tap the coordinate canvas or drag the pin to refine exact hazard spot.</span>
           <div className="flex items-center gap-2 font-mono">
             <label htmlFor="manual-lat" className="sr-only">
               Latitude

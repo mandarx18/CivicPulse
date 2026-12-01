@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
+import { MapContainer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
@@ -257,11 +257,8 @@ export function WorkerTaskDetailPage() {
                   zoom={16}
                   className="h-full w-full"
                   scrollWheelZoom={false}
+                  style={{ backgroundColor: '#e2e8f0' }}
                 >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
                   <Marker position={[task.lat, task.lng]}>
                     <Popup>
                       <strong>{task.tracking_code}</strong>
