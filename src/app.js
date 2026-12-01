@@ -1,0 +1,38 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import { ZodError } from 'zod';
+import { config } from './config.js';
+import { AppError } from './lib/errors.js';
+import { requireAuth, allowRoles } from './middleware/auth.js';
+import reportsRouter from './routes/reports.js';
+import adminRouter from './routes/admin.js';
+import workerRouter from './routes/worker.js';
+import { syncUser } from './services/users.js';
+import { asyncRoute } from './lib/errors.js';
+
+export const app = express();
+app.set('trust proxy', 1);
+app.use(helmet());
+app.use(cors({ origin: config.FRONTEND_ORIGIN, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
+
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'civicpulse-api' }));
+app.get('/api/me', requireAuth, asyncRoute(async (req, res) => {
+  const user = await syncUser(req.auth);
+  res.json({ id: user.id, clerkUserId: user.clerk_user_id, role: user.role, name: user.name, ward: user.ward });
+}));
+app.use('/api/reports', reportsRouter);
+app.use('/api/admin', requireAuth, allowRoles('admin'), adminRouter);
+app.use('/api/worker', requireAuth, allowRoles('worker'), workerRouter);
+
+app.use((_req, _res, next) => next(new AppError(404, 'Route not found')));
+app.use((error, _req, res, _next) => {
+  const status = error instanceof ZodError ? 400 : (error.status || 500);
+  const message = error instanceof ZodError ? 'Invalid request data' : error.message;
+  if (status >= 500) console.error(error);
+  res.status(status).json({ error: message, details: error instanceof ZodError ? error.issues : (config.isProduction ? undefined : error.details) });
+});
+
