@@ -1,14 +1,17 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { classifyImage } from '../src/lib/gemini.js'
 import { config } from '../src/config.js'
 
 const evaluationRoot = path.resolve('evaluation')
 const manifest = JSON.parse(await readFile(path.join(evaluationRoot, 'manifest.json'), 'utf8'))
-const resultsPath = path.join(evaluationRoot, 'results.json')
-const summaryPath = path.join(evaluationRoot, 'summary.json')
-const csvPath = path.join(evaluationRoot, 'results.csv')
-const reportPath = path.join(evaluationRoot, 'report.md')
+const runName = process.argv.find((argument) => argument.startsWith('--run='))?.slice(6)
+const outputRoot = runName ? path.join(evaluationRoot, 'iterations', runName) : evaluationRoot
+await mkdir(outputRoot, { recursive: true })
+const resultsPath = path.join(outputRoot, 'results.json')
+const summaryPath = path.join(outputRoot, 'summary.json')
+const csvPath = path.join(outputRoot, 'results.csv')
+const reportPath = path.join(outputRoot, 'report.md')
 
 let results = []
 try {
@@ -17,7 +20,16 @@ try {
   // A first run starts with an empty result set.
 }
 
-const completed = new Map(results.map((result) => [result.id, result]))
+const recordsById = new Map(manifest.records.map((record) => [record.id, record]))
+const completed = new Map(results.map((result) => {
+  const record = recordsById.get(result.id)
+  const refreshed = {
+    ...result,
+    ...record,
+    correct: Boolean(!result.error && record?.acceptedCategories.includes(result.prediction?.category)),
+  }
+  return [result.id, refreshed]
+}))
 const pending = manifest.records.filter((record) => !completed.has(record.id))
 console.log(`Gemini model: ${config.GEMINI_MODEL}`)
 console.log(`Evaluation progress: ${completed.size}/${manifest.totalImages}; pending: ${pending.length}`)
@@ -145,7 +157,7 @@ ${mistakeRows}
 
 ## Methodology
 
-Every image was sent independently through the same \`classifyImage\` function used by the CivicPulse backend. The evaluator saved the predicted category, severity, confidence, reason, latency, correctness, and API error after every request. The supplied dataset treats \`garbage_overflow\`/\`illegal_dumping\` and \`waterlogging\`/\`sewage\` as equivalent grouped labels. Indoor and unusably blurry images are expected to return \`other\`.
+Every image was sent independently through the same \`classifyImage\` function used by the CivicPulse backend. The evaluator saved the predicted category, severity, confidence, reason, latency, correctness, and API error after every request. The supplied dataset follows the product's grouped classes for \`pothole\`/\`road_damage\`, \`garbage_overflow\`/\`illegal_dumping\`, and \`waterlogging\`/\`sewage\`. Indoor and unusably blurry images are expected to return \`other\`. One audited traffic-signal image is also \`other\` because traffic signals are outside the supported taxonomy.
 
 Severity is recorded in \`results.csv\`, but severity accuracy is not claimed because the supplied dataset does not contain independently assigned ground-truth severity scores.
 `)

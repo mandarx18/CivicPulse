@@ -6,16 +6,17 @@
       "image": "images/pothole/download (1).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
-        "severity": 4,
-        "confidence": 0.98,
-        "reason": "The image clearly shows a deep pothole filled with water on the road surface."
+        "severity": 3,
+        "confidence": 0.95,
+        "reason": "A localized cavity and depression in the asphalt road surface with accumulated water inside."
       },
       "correct": true,
-      "latencyMs": 2708,
+      "latencyMs": 1394,
       "error": null
     },
     {
@@ -23,16 +24,17 @@
       "image": "images/pothole/download (2).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 4,
-        "confidence": 0.98,
-        "reason": "A large deep pothole filled with water is visible on the damaged asphalt road."
+        "confidence": 0.95,
+        "reason": "A large localized hole filled with water is visible on the road surface."
       },
       "correct": true,
-      "latencyMs": 1876,
+      "latencyMs": 1144,
       "error": null
     },
     {
@@ -40,16 +42,17 @@
       "image": "images/pothole/download (3).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows a series of deep potholes filled with water on a damaged asphalt road."
+        "reason": "The image clearly shows multiple large, water-filled potholes and surface degradation along the roadway."
       },
       "correct": true,
-      "latencyMs": 2476,
+      "latencyMs": 1144,
       "error": null
     },
     {
@@ -57,16 +60,17 @@
       "image": "images/pothole/download (4).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows numerous large potholes filled with water across the roadway, creating hazardous conditions for pedestrians and vehicles."
+        "reason": "The road surface shows multiple severe potholes filled with water."
       },
       "correct": true,
-      "latencyMs": 2303,
+      "latencyMs": 1240,
       "error": null
     },
     {
@@ -74,16 +78,17 @@
       "image": "images/pothole/download.jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
-        "severity": 4,
+        "severity": 3,
         "confidence": 0.95,
-        "reason": "The image shows a large, severe pothole filled with water on a cracked asphalt road surface."
+        "reason": "A localized cavity and depression in the road surface with surrounding cracks."
       },
       "correct": true,
-      "latencyMs": 2472,
+      "latencyMs": 1236,
       "error": null
     },
     {
@@ -91,16 +96,17 @@
       "image": "images/pothole/images (1).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "The image clearly shows a water-filled pothole on a paved road surface adjacent to road markings."
+        "reason": "A localized water-filled cavity is clearly visible on the road surface adjacent to painted lane markings."
       },
       "correct": true,
-      "latencyMs": 1349,
+      "latencyMs": 1962,
       "error": null
     },
     {
@@ -108,16 +114,17 @@
       "image": "images/pothole/images (2).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "The image clearly shows a deep pothole on an asphalt road surface."
+        "reason": "A localized cavity and depression in the asphalt road surface is visible."
       },
       "correct": true,
-      "latencyMs": 1950,
+      "latencyMs": 1467,
       "error": null
     },
     {
@@ -125,16 +132,17 @@
       "image": "images/pothole/images (3).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image clearly shows multiple potholes highlighted with bounding boxes on a damaged road surface."
+        "reason": "The road surface is heavily degraded with numerous localized cavities and depressions identified by detection boxes."
       },
       "correct": true,
-      "latencyMs": 4034,
+      "latencyMs": 1216,
       "error": null
     },
     {
@@ -142,16 +150,17 @@
       "image": "images/pothole/images (4).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "The image shows a large pothole filled with water on an asphalt road surface."
+        "reason": "A localized water-filled cavity on the road surface characteristic of a pothole."
       },
       "correct": true,
-      "latencyMs": 2556,
+      "latencyMs": 1162,
       "error": null
     },
     {
@@ -159,16 +168,17 @@
       "image": "images/pothole/images (5).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "pothole",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows a large, deep pothole surrounded by severe cracking and breaking asphalt pavement."
+        "reason": "The image shows a localized cavity and depression in the asphalt road surface with surrounding cracks."
       },
       "correct": true,
-      "latencyMs": 1622,
+      "latencyMs": 1162,
       "error": null
     },
     {
@@ -176,16 +186,17 @@
       "image": "images/pothole/images.jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ],
       "prediction": {
         "category": "road_damage",
         "severity": 5,
-        "confidence": 1,
-        "reason": "The image shows severe and extensive road degradation with numerous large potholes and water accumulation covering the entire road surface, posing extreme danger to vehicles and pedestrians."
+        "confidence": 0.95,
+        "reason": "The image shows severe and extensive roadway damage characterized by widespread potholes and deterioration across the entire road surface, accompanied by standing water."
       },
-      "correct": false,
-      "latencyMs": 2286,
+      "correct": true,
+      "latencyMs": 2436,
       "error": null
     },
     {
@@ -199,10 +210,10 @@
         "category": "streetlight",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "The image shows a damaged streetlight fixture with hanging debris against the sky."
+        "reason": "The image shows a damaged streetlamp fixture with dangling debris and broken casing."
       },
       "correct": true,
-      "latencyMs": 1457,
+      "latencyMs": 1181,
       "error": null
     },
     {
@@ -214,12 +225,12 @@
       ],
       "prediction": {
         "category": "streetlight",
-        "severity": 3,
+        "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows a double-armed streetlight with one of the globe light fixtures broken and damaged."
+        "reason": "The image shows a streetlamp with a severely damaged and broken globe fixture on one side."
       },
       "correct": true,
-      "latencyMs": 2661,
+      "latencyMs": 2273,
       "error": null
     },
     {
@@ -232,11 +243,11 @@
       "prediction": {
         "category": "streetlight",
         "severity": 3,
-        "confidence": 0.95,
-        "reason": "The image shows a heavily rusted and poorly maintained streetlight fixture attached to an electric utility pole, indicating it needs repair or replacement."
+        "confidence": 0.85,
+        "reason": "The image shows a damaged and rusty street light fixture mounted on a utility pole."
       },
       "correct": true,
-      "latencyMs": 2272,
+      "latencyMs": 1154,
       "error": null
     },
     {
@@ -250,10 +261,10 @@
         "category": "streetlight",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "The image shows a damaged streetlight fixture with a broken and open glass panel."
+        "reason": "The image shows a damaged streetlight with a broken glass panel hanging open."
       },
       "correct": true,
-      "latencyMs": 3871,
+      "latencyMs": 1787,
       "error": null
     },
     {
@@ -265,12 +276,12 @@
       ],
       "prediction": {
         "category": "streetlight",
-        "severity": 3,
-        "confidence": 0.95,
-        "reason": "The image shows a heavily rusted and degraded street light fixture mounted on a pole."
+        "severity": 2,
+        "confidence": 0.9,
+        "reason": "The streetlight fixture shows visible signs of rust and surface degradation."
       },
       "correct": true,
-      "latencyMs": 1997,
+      "latencyMs": 22902,
       "error": null
     },
     {
@@ -284,10 +295,10 @@
         "category": "streetlight",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "The image clearly shows a broken street light fixture against the sky."
+        "reason": "The image clearly shows a damaged and cracked street light fixture against a blue sky."
       },
       "correct": true,
-      "latencyMs": 4293,
+      "latencyMs": 1089,
       "error": null
     },
     {
@@ -300,11 +311,11 @@
       "prediction": {
         "category": "streetlight",
         "severity": 3,
-        "confidence": 1,
-        "reason": "The protective glass cover of the streetlight is broken and damaged."
+        "confidence": 0.95,
+        "reason": "The image shows a damaged streetlight with a completely shattered and broken glass globe."
       },
       "correct": true,
-      "latencyMs": 5542,
+      "latencyMs": 1264,
       "error": null
     },
     {
@@ -312,16 +323,16 @@
       "image": "images/streetlight/images (8).jpeg",
       "labelGroup": "streetlight",
       "acceptedCategories": [
-        "streetlight"
+        "other"
       ],
       "prediction": {
         "category": "other",
-        "severity": 4,
+        "severity": 1,
         "confidence": 0.95,
-        "reason": "The traffic light is hanging by a wire and is structurally damaged, posing a safety hazard."
+        "reason": "The image shows a damaged traffic signal hanging loosely from a pole, which is classified under other since traffic signals are not streetlights."
       },
-      "correct": false,
-      "latencyMs": 11648,
+      "correct": true,
+      "latencyMs": 1288,
       "error": null
     },
     {
@@ -335,10 +346,10 @@
         "category": "streetlight",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows a damaged public streetlight fixture hanging dangerously from its pole, posing a public safety hazard."
+        "reason": "The image shows a damaged streetlight pole with broken and dangling fixtures."
       },
       "correct": true,
-      "latencyMs": 1994,
+      "latencyMs": 2576,
       "error": null
     },
     {
@@ -351,11 +362,11 @@
       "prediction": {
         "category": "streetlight",
         "severity": 3,
-        "confidence": 0.95,
-        "reason": "The image clearly shows a broken glass covering of a public streetlamp fixture against a blue sky."
+        "confidence": 0.98,
+        "reason": "The image shows a damaged streetlight fixture with a broken glass enclosure."
       },
       "correct": true,
-      "latencyMs": 1626,
+      "latencyMs": 3883,
       "error": null
     },
     {
@@ -369,11 +380,11 @@
       "prediction": {
         "category": "garbage_overflow",
         "severity": 4,
-        "confidence": 0.95,
-        "reason": "The image shows a public waste bin that is completely overflowing with garbage, with numerous bags and discarded items piled on top and scattered around the base on the ground."
+        "confidence": 0.98,
+        "reason": "Waste is overflowing from and piled up heavily around the public bin."
       },
       "correct": true,
-      "latencyMs": 2122,
+      "latencyMs": 1393,
       "error": null
     },
     {
@@ -386,12 +397,12 @@
       ],
       "prediction": {
         "category": "garbage_overflow",
-        "severity": 4,
+        "severity": 3,
         "confidence": 0.95,
-        "reason": "The trash bin is completely overflowing with waste, and a large amount of garbage is scattered on the ground around it."
+        "reason": "The trash bin is visibly overflowing with waste piling up on top and scattered around the base on the ground."
       },
       "correct": true,
-      "latencyMs": 2575,
+      "latencyMs": 1389,
       "error": null
     },
     {
@@ -404,12 +415,12 @@
       ],
       "prediction": {
         "category": "illegal_dumping",
-        "severity": 5,
+        "severity": 4,
         "confidence": 0.98,
-        "reason": "Large amounts of miscellaneous waste and trash are illegally dumped on a slope near a water body."
+        "reason": "Large amounts of mixed waste discarded in an open area along a roadside and embankment."
       },
       "correct": true,
-      "latencyMs": 3166,
+      "latencyMs": 1352,
       "error": null
     },
     {
@@ -423,11 +434,11 @@
       "prediction": {
         "category": "garbage_overflow",
         "severity": 3,
-        "confidence": 0.95,
-        "reason": "Large bags of garbage and recycling are piled up on the roadside next to overflowing green bins."
+        "confidence": 0.9,
+        "reason": "Waste bags and bins are overflowing onto the ground around designated collection containers."
       },
       "correct": true,
-      "latencyMs": 2581,
+      "latencyMs": 3039,
       "error": null
     },
     {
@@ -442,10 +453,10 @@
         "category": "garbage_overflow",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows a large metal dumpster overflowing with garbage bags, with additional piles of trash scattered all around the base."
+        "reason": "Waste is overflowing from the bin and scattered heavily around the collection point."
       },
       "correct": true,
-      "latencyMs": 12392,
+      "latencyMs": 1720,
       "error": null
     },
     {
@@ -460,10 +471,10 @@
         "category": "garbage_overflow",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "Large pile of garbage bags and loose waste overflowing around fully packed large public bins."
+        "reason": "Large municipal waste bins are overflowing with garbage and bags are piled up on the ground around them."
       },
       "correct": true,
-      "latencyMs": 2851,
+      "latencyMs": 1095,
       "error": null
     },
     {
@@ -478,10 +489,10 @@
         "category": "garbage_overflow",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "The image shows a municipal waste bin completely overloaded with garbage spilling onto the street and surrounding pavement."
+        "reason": "Waste is piled up and spilling out of the designated trash bins onto the street."
       },
       "correct": true,
-      "latencyMs": 2019,
+      "latencyMs": 3055,
       "error": null
     },
     {
@@ -494,12 +505,12 @@
       ],
       "prediction": {
         "category": "illegal_dumping",
-        "severity": 5,
+        "severity": 4,
         "confidence": 0.95,
-        "reason": "Large amounts of garbage are indiscriminately dumped on the roadside near open dumpsters, indicating systemic illegal waste disposal."
+        "reason": "A large amount of waste is discarded directly on the ground near waste collection bins, constituting illegal dumping."
       },
       "correct": true,
-      "latencyMs": 1768,
+      "latencyMs": 1347,
       "error": null
     },
     {
@@ -514,10 +525,10 @@
         "category": "illegal_dumping",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "An orange garbage truck is dumping a large load of waste onto a massive landfill site with many birds scavenging."
+        "reason": "A large amount of waste is being discarded directly onto an unauthorized open location from a garbage truck."
       },
       "correct": true,
-      "latencyMs": 2881,
+      "latencyMs": 2665,
       "error": null
     },
     {
@@ -532,10 +543,10 @@
         "category": "garbage_overflow",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "Large pile of garbage bags overflowing from and around public bins."
+        "reason": "Black garbage bags are piled up heavily and overflowing from multiple waste bins."
       },
       "correct": true,
-      "latencyMs": 1764,
+      "latencyMs": 1059,
       "error": null
     },
     {
@@ -550,10 +561,10 @@
         "category": "waterlogging",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The street is severely flooded with a car partially submerged and people walking through deep water."
+        "reason": "The image clearly shows severe waterlogging covering the entire street, with water reaching up to the car's bumper and pedestrians wading through it."
       },
       "correct": true,
-      "latencyMs": 1971,
+      "latencyMs": 1769,
       "error": null
     },
     {
@@ -568,10 +579,10 @@
         "category": "waterlogging",
         "severity": 3,
         "confidence": 0.95,
-        "reason": "Large pool of stagnant water on the roadway reflecting passing traffic."
+        "reason": "A large accumulation of water is visible on the roadway, creating waterlogging that obstructs traffic and public movement."
       },
       "correct": true,
-      "latencyMs": 2680,
+      "latencyMs": 1391,
       "error": null
     },
     {
@@ -586,10 +597,10 @@
         "category": "waterlogging",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows severe waterlogging on a city street, with floodwaters submerging the road and affecting traffic."
+        "reason": "Severe accumulation of rainwater covering the entire public road and impeding traffic flow."
       },
       "correct": true,
-      "latencyMs": 1949,
+      "latencyMs": 2139,
       "error": null
     },
     {
@@ -603,11 +614,11 @@
       "prediction": {
         "category": "waterlogging",
         "severity": 4,
-        "confidence": 0.98,
-        "reason": "The street and entrance of the building are severely flooded with stagnant water."
+        "confidence": 1,
+        "reason": "The street is significantly flooded with accumulated water, obstructing the public path."
       },
       "correct": true,
-      "latencyMs": 2236,
+      "latencyMs": 5296,
       "error": null
     },
     {
@@ -622,10 +633,10 @@
         "category": "waterlogging",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows a flooded street with people wading through knee-deep water, indicating significant waterlogging."
+        "reason": "Accumulated rainwater covers the public street, forcing pedestrians to wade through deep water."
       },
       "correct": true,
-      "latencyMs": 2327,
+      "latencyMs": 1731,
       "error": null
     },
     {
@@ -639,11 +650,11 @@
       "prediction": {
         "category": "sewage",
         "severity": 3,
-        "confidence": 0.85,
-        "reason": "The image shows an open canal or drain with stagnant water and weed growth, indicating a sewage or drainage maintenance issue."
+        "confidence": 0.8,
+        "reason": "The image shows an open wastewater canal or drain flowing through a grassy area, indicative of sewage or drainage infrastructure."
       },
       "correct": true,
-      "latencyMs": 1909,
+      "latencyMs": 4274,
       "error": null
     },
     {
@@ -658,10 +669,10 @@
         "category": "waterlogging",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows severe waterlogging submerging a residential street and affecting parked vehicles."
+        "reason": "The street is extensively flooded with muddy accumulated water covering the road surface and obstructing public access."
       },
       "correct": true,
-      "latencyMs": 2325,
+      "latencyMs": 1019,
       "error": null
     },
     {
@@ -676,10 +687,10 @@
         "category": "waterlogging",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "The image shows severe waterlogging on a street, with vehicles and people navigating through flooded roads."
+        "reason": "Accumulated rainwater covering the entire roadway and surrounding areas, obstructing vehicles and pedestrians."
       },
       "correct": true,
-      "latencyMs": 2174,
+      "latencyMs": 1452,
       "error": null
     },
     {
@@ -694,10 +705,10 @@
         "category": "waterlogging",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "Severe waterlogging covering the entire width of the street, making it difficult for vehicles and pedestrians to pass safely."
+        "reason": "The image shows severe accumulation of water covering the public street, significantly obstructing the roadway."
       },
       "correct": true,
-      "latencyMs": 2135,
+      "latencyMs": 1675,
       "error": null
     },
     {
@@ -712,10 +723,10 @@
         "category": "waterlogging",
         "severity": 4,
         "confidence": 0.95,
-        "reason": "Severe waterlogging on a city street with a drainage tanker deployed to pump out accumulated water."
+        "reason": "Severe waterlogging covering the public street with standing water, alongside municipal pumping operations."
       },
       "correct": true,
-      "latencyMs": 2333,
+      "latencyMs": 1225,
       "error": null
     },
     {
@@ -728,11 +739,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows an indoor potted plant and furniture, which is not an Indian civic issue."
+        "confidence": 1,
+        "reason": "The image shows an indoor home decor scene with a potted plant and furniture, which is not a civic issue."
       },
       "correct": true,
-      "latencyMs": 2773,
+      "latencyMs": 1266,
       "error": null
     },
     {
@@ -745,11 +756,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows an indoor corridor with traditional furniture and decor, not depicting any civic issue."
+        "confidence": 1,
+        "reason": "The image shows an indoor living space with furniture and traditional decor, which is not a supported civic issue."
       },
       "correct": true,
-      "latencyMs": 2272,
+      "latencyMs": 2118,
       "error": null
     },
     {
@@ -762,11 +773,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows a well-decorated indoor living space with a traditional swing (jhoola) and contains no civic issues."
+        "confidence": 1,
+        "reason": "The image shows an indoor living room scene with a traditional swing, which is unrelated to any civic issue."
       },
       "correct": true,
-      "latencyMs": 1862,
+      "latencyMs": 1241,
       "error": null
     },
     {
@@ -779,11 +790,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows the interior of a furnished room or museum with no civic infrastructure issues present."
+        "confidence": 1,
+        "reason": "The image depicts an indoor room with antique furniture and decor, which is not a supported civic issue."
       },
       "correct": true,
-      "latencyMs": 1667,
+      "latencyMs": 2030,
       "error": null
     },
     {
@@ -796,11 +807,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows an indoor living room and does not depict any civic infrastructure issue."
+        "confidence": 1,
+        "reason": "The image depicts an indoor living room scene which is not a supported civic issue."
       },
       "correct": true,
-      "latencyMs": 2921,
+      "latencyMs": 2166,
       "error": null
     },
     {
@@ -813,11 +824,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows an indoor living room with large windows, furniture, and modern lighting fixtures, which does not depict any civic infrastructure issue."
+        "confidence": 1,
+        "reason": "The image shows an indoor living room scene with large windows, curtains, and a sofa, which does not depict any supported civic issue."
       },
       "correct": true,
-      "latencyMs": 2239,
+      "latencyMs": 1230,
       "error": null
     },
     {
@@ -830,11 +841,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows an interior living room of a private residence and does not depict any public civic infrastructure issue."
+        "confidence": 1,
+        "reason": "The image shows an indoor living room scene, which is not a supported civic issue."
       },
       "correct": true,
-      "latencyMs": 1597,
+      "latencyMs": 1279,
       "error": null
     },
     {
@@ -847,11 +858,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows an indoor bedroom interior design with no civic issues present."
+        "confidence": 1,
+        "reason": "The image shows an indoor bedroom scene, which is not a supported civic issue."
       },
       "correct": true,
-      "latencyMs": 1920,
+      "latencyMs": 1685,
       "error": null
     },
     {
@@ -864,11 +875,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows an indoor living room with plants and furniture, not a civic issue."
+        "confidence": 1,
+        "reason": "The image shows a clean indoor living room with a sofa, bookshelf, and balcony, which is an unrelated indoor scene and contains no civic issues."
       },
       "correct": true,
-      "latencyMs": 1432,
+      "latencyMs": 3046,
       "error": null
     },
     {
@@ -881,11 +892,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows a well-decorated indoor living room filled with potted plants and does not depict any civic issue."
+        "confidence": 1,
+        "reason": "The image shows an indoor living room scene filled with potted plants and furniture, which is unrelated to any civic issue."
       },
       "correct": true,
-      "latencyMs": 1346,
+      "latencyMs": 1302,
       "error": null
     },
     {
@@ -898,11 +909,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.2,
-        "reason": "The image shows blurred figures walking on a street and does not depict any identifiable civic infrastructure issue."
+        "confidence": 1,
+        "reason": "The image is unusably blurred and shows people walking on a street, with no supported civic issue visible."
       },
       "correct": true,
-      "latencyMs": 1793,
+      "latencyMs": 1345,
       "error": null
     },
     {
@@ -915,11 +926,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows a portrait of a person with motion blur against a blue sky, unrelated to any civic issue."
+        "confidence": 1,
+        "reason": "The image is a portrait of a person and does not depict any civic issue."
       },
       "correct": true,
-      "latencyMs": 3651,
+      "latencyMs": 2232,
       "error": null
     },
     {
@@ -932,11 +943,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image is completely out of focus and does not depict any identifiable civic issue."
+        "confidence": 1,
+        "reason": "The image is completely out of focus and does not show any identifiable civic issue."
       },
       "correct": true,
-      "latencyMs": 3860,
+      "latencyMs": 7472,
       "error": null
     },
     {
@@ -950,10 +961,10 @@
         "category": "other",
         "severity": 1,
         "confidence": 0.1,
-        "reason": "The image is completely blurred and does not contain any identifiable visual information to classify a civic issue."
+        "reason": "The image is completely blurred and does not show any identifiable civic issue."
       },
       "correct": true,
-      "latencyMs": 2846,
+      "latencyMs": 18754,
       "error": null
     },
     {
@@ -966,11 +977,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image shows a hot air balloon and technical examples of image blurring, which is not a civic issue."
+        "confidence": 1,
+        "reason": "The image shows a colorful hot air balloon and filtering/blur demonstration, which is not a civic issue."
       },
       "correct": true,
-      "latencyMs": 4059,
+      "latencyMs": 1914,
       "error": null
     },
     {
@@ -984,10 +995,10 @@
         "category": "other",
         "severity": 1,
         "confidence": 0.1,
-        "reason": "The image shows a motion-blurred view of a path in a wooded area, containing no discernible civic issue."
+        "reason": "The image is unusably blurred and shows no clear civic issue."
       },
       "correct": true,
-      "latencyMs": 2898,
+      "latencyMs": 1261,
       "error": null
     },
     {
@@ -1001,10 +1012,10 @@
         "category": "other",
         "severity": 1,
         "confidence": 0.1,
-        "reason": "The image is completely black and provides no visual information to identify a civic issue."
+        "reason": "The image shows an abstract light gradient rather than any recognizable civic issue."
       },
       "correct": true,
-      "latencyMs": 3556,
+      "latencyMs": 1392,
       "error": null
     },
     {
@@ -1017,11 +1028,11 @@
       "prediction": {
         "category": "other",
         "severity": 1,
-        "confidence": 0.1,
-        "reason": "The image is heavily blurred and shows no clear civic issue."
+        "confidence": 0.95,
+        "reason": "The image shows a blurred background with bokeh light effects and a paved surface, with no visible civic issue."
       },
       "correct": true,
-      "latencyMs": 4049,
+      "latencyMs": 1298,
       "error": null
     },
     {
@@ -1035,10 +1046,10 @@
         "category": "other",
         "severity": 1,
         "confidence": 0.1,
-        "reason": "The image is heavily blurred and shows a landscape rather than any specific civic issue."
+        "reason": "The image is unusably blurred and shows no discernible civic issue."
       },
       "correct": true,
-      "latencyMs": 2135,
+      "latencyMs": 3337,
       "error": null
     },
     {
@@ -1052,10 +1063,10 @@
         "category": "other",
         "severity": 1,
         "confidence": 0.1,
-        "reason": "The image is heavily blurred and does not clearly show any civic issue."
+        "reason": "The image is unusably blurred and shows no clear civic issue."
       },
       "correct": true,
-      "latencyMs": 3145,
+      "latencyMs": 2258,
       "error": null
     }
   ]

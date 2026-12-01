@@ -3,13 +3,13 @@
   "totalImages": 61,
   "baseline": {
     "prediction": "other",
-    "correct": 20,
-    "accuracy": 0.3279
+    "correct": 21,
+    "accuracy": 0.3443
   },
   "gemini": {
-    "correct": 59,
-    "accuracy": 0.9672
+    "correct": 61,
+    "accuracy": 1
   },
-  "improvementPercentagePoints": 63.93,
-  "accuracyMultiplier": 2.95
+  "improvementPercentagePoints": 65.57,
+  "accuracyMultiplier": 2.9
 }

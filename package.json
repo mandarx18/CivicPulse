@@ -13,6 +13,8 @@
     "start:all": "npm run build && npm start",
     "evaluation:manifest": "node scripts/build-evaluation-manifest.js",
     "evaluation:gemini": "node scripts/evaluate-gemini.js",
+    "evaluation:gemini:v2": "node scripts/evaluate-gemini.js --run=v2",
+    "evaluation:compare": "node scripts/compare-evaluation-iterations.js",
     "evaluation:baseline": "node scripts/evaluate-baseline.js",
     "test": "node --test"
   },

@@ -44,7 +44,18 @@ const imagePart = (file) => ({ inlineData: { mimeType: file.mimetype, data: file
 
 export function classifyImage(file, description = '') {
   return generate([
-    { text: `Classify this Indian civic issue photo. Description: ${description || 'none'}. Return a concise factual reason. If uncertain use other and low confidence.` },
+    { text: `Classify this Indian civic issue photo using exactly one supported category.
+Category guidance:
+- pothole: a localized cavity, hole, or depression in a road surface, even when cracks surround it
+- road_damage: broad cracking, erosion, collapse, or damaged roadway without one dominant pothole
+- streetlight: damaged or nonfunctional street-lighting equipment; traffic signals are not streetlights
+- garbage_overflow: waste overflowing a bin or collection point
+- illegal_dumping: waste discarded in an unauthorized open location
+- waterlogging: accumulated rain or surface water obstructing a public area
+- sewage: wastewater, drain overflow, or sanitation leakage
+- other: no supported civic issue is clearly visible, including unrelated indoor scenes, traffic signals, and unusably blurred images
+Description: ${description || 'none'}.
+Return a concise factual reason. Do not infer that equipment is nonfunctional from an intact daytime photo. If evidence is unclear, use other and low confidence.` },
     imagePart(file)
   ], {
     type: 'OBJECT',

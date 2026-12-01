@@ -3,23 +3,23 @@
   "total": 61,
   "successful": 61,
   "failed": 0,
-  "correct": 59,
-  "accuracy": 0.9672,
+  "correct": 61,
+  "accuracy": 1,
   "failureRate": 0,
-  "averageLatencyMs": 2806,
-  "averageConfidence": 0.6749,
+  "averageLatencyMs": 2519,
+  "averageConfidence": 0.8884,
   "byGroup": {
     "pothole": {
       "total": 11,
       "successful": 11,
-      "correct": 10,
-      "accuracy": 0.9091
+      "correct": 11,
+      "accuracy": 1
     },
     "streetlight": {
       "total": 10,
       "successful": 10,
-      "correct": 9,
-      "accuracy": 0.9
+      "correct": 10,
+      "accuracy": 1
     },
     "garbage_or_dumping": {
       "total": 10,

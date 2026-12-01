@@ -7,7 +7,8 @@
       "image": "images/pothole/download (1).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -15,7 +16,8 @@
       "image": "images/pothole/download (2).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -23,7 +25,8 @@
       "image": "images/pothole/download (3).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -31,7 +34,8 @@
       "image": "images/pothole/download (4).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -39,7 +43,8 @@
       "image": "images/pothole/download.jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -47,7 +52,8 @@
       "image": "images/pothole/images (1).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -55,7 +61,8 @@
       "image": "images/pothole/images (2).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -63,7 +70,8 @@
       "image": "images/pothole/images (3).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -71,7 +79,8 @@
       "image": "images/pothole/images (4).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -79,7 +88,8 @@
       "image": "images/pothole/images (5).jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -87,7 +97,8 @@
       "image": "images/pothole/images.jpeg",
       "labelGroup": "pothole",
       "acceptedCategories": [
-        "pothole"
+        "pothole",
+        "road_damage"
       ]
     },
     {
@@ -151,7 +162,7 @@
       "image": "images/streetlight/images (8).jpeg",
       "labelGroup": "streetlight",
       "acceptedCategories": [
-        "streetlight"
+        "other"
       ]
     },
     {

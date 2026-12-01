@@ -31,7 +31,7 @@ await writeFile(path.join(root, 'baseline.md'), `# Gemini vs Non-AI Baseline
 
 ## Method
 
-The baseline predicts \`other\` for every image. This is the strongest constant classifier for the supplied dataset because \`other\` is accepted for the 20 invalid indoor/blurry images. It does not inspect image pixels, filenames, folders, or ground-truth labels at prediction time.
+The baseline predicts \`other\` for every image. This is the strongest constant classifier for the supplied dataset because \`other\` is accepted for the 20 invalid indoor/blurry images and one audited traffic-signal image. It does not inspect image pixels, filenames, folders, or ground-truth labels at prediction time.
 
 ## Results
 
