@@ -16,8 +16,23 @@ const reportInput = z.object({
   lng: z.coerce.number().min(-180).max(180),
   description: z.string().trim().max(500).optional().default(''),
   deviceHash: z.string().trim().min(8).max(128),
-  gpsAccuracy: z.coerce.number().min(0).max(500).optional()
+  gpsAccuracy: z.coerce.number().min(0).max(500).optional(),
+  category: z.enum(['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other']).optional()
 });
+
+const analyzeInput = reportInput.pick({ lat: true, lng: true, description: true });
+
+async function nearbyIssues(lat, lng, category) {
+  const delta = 0.001;
+  const candidates = unwrap(await supabase.from('issues').select('*')
+    .eq('category', category).in('status', ['new', 'assigned', 'pending_verify', 'reopened'])
+    .gte('lat', lat - delta).lte('lat', lat + delta)
+    .gte('lng', lng - delta).lte('lng', lng + delta), 'Could not check duplicates');
+  return candidates
+    .map((item) => ({ ...item, distance_m: distanceMeters(lat, lng, item.lat, item.lng) }))
+    .filter((item) => item.distance_m <= 50)
+    .sort((a, b) => a.distance_m - b.distance_m);
+}
 
 async function uploadPhoto(file, folder) {
   const extension = file.mimetype.split('/')[1].replace('jpeg', 'jpg');
@@ -25,6 +40,21 @@ async function uploadPhoto(file, folder) {
   unwrap(await supabase.storage.from(config.SUPABASE_STORAGE_BUCKET).upload(path, file.buffer, { contentType: file.mimetype }), 'Photo upload failed');
   return path;
 }
+
+router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (req, res) => {
+  if (!req.file) throw new AppError(400, 'Photo is required');
+  const input = analyzeInput.parse(req.body);
+  const ai = await classifyImage(req.file, input.description);
+  const candidates = await nearbyIssues(input.lat, input.lng, ai.category);
+  res.json({
+    draft_id: randomUUID(), category: ai.category, severity_suggestion: ai.severity,
+    confidence: ai.confidence, reason: ai.reason, ai_available: true,
+    candidates: candidates.map((item) => ({
+      incident_id: item.id, category: item.category, distance_m: item.distance_m,
+      reporter_count: item.report_count, status: item.status, description: item.ai_reason
+    }))
+  });
+}));
 
 router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, res) => {
   if (!req.file) throw new AppError(400, 'Photo is required');
@@ -34,14 +64,11 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
 
   const citizen = req.auth ? await syncUser(req.auth) : null;
   const ai = await classifyImage(req.file, input.description);
+  if (input.category) ai.category = input.category;
   const photoPath = await uploadPhoto(req.file, 'before');
   const ticketToken = randomUUID();
-  const latDelta = 0.001;
-  const candidates = unwrap(await supabase.from('issues').select('*')
-    .eq('category', ai.category).in('status', ['new', 'assigned', 'pending_verify', 'reopened'])
-    .gte('lat', input.lat - latDelta).lte('lat', input.lat + latDelta)
-    .gte('lng', input.lng - latDelta).lte('lng', input.lng + latDelta), 'Could not check duplicates');
-  const duplicate = candidates.find((item) => distanceMeters(input.lat, input.lng, item.lat, item.lng) <= 50);
+  const candidates = await nearbyIssues(input.lat, input.lng, ai.category);
+  const duplicate = candidates[0];
 
   let issue;
   if (duplicate) {
@@ -81,8 +108,29 @@ router.get('/track/:token', asyncRoute(async (req, res) => {
 
 router.get('/mine', requireAuth, allowRoles('citizen'), asyncRoute(async (req, res) => {
   const user = await syncUser(req.auth);
-  const reports = unwrap(await supabase.from('reports').select('id, ticket_token, created_at, issues(id, category, severity, status, updated_at)').eq('citizen_id', user.id).order('created_at', { ascending: false }), 'Could not load reports');
-  res.json(reports);
+  const reports = unwrap(await supabase.from('reports').select('id, ticket_token, description, lat, lng, gps_accuracy, photo_path, created_at, issues(id, category, severity, status, report_count, ai_reason, updated_at, verifications(after_photo_path, verdict, reason, confidence, created_at))').eq('citizen_id', user.id).order('created_at', { ascending: false }), 'Could not load reports');
+  res.json(await Promise.all(reports.map(async (report) => ({
+    ...report,
+    photoUrl: await signedPhotoUrl(report.photo_path),
+    photo_path: undefined
+  }))));
+}));
+
+router.post('/:id/feedback', requireAuth, allowRoles('citizen'), asyncRoute(async (req, res) => {
+  const input = z.object({ fixed: z.boolean(), comment: z.string().trim().max(500).optional().default('') }).parse(req.body);
+  const user = await syncUser(req.auth);
+  const report = unwrap(await supabase.from('reports').select('id, issue_id, citizen_id, issues(status)').eq('id', req.params.id).eq('citizen_id', user.id).maybeSingle(), 'Could not load report');
+  if (!report) throw new AppError(404, 'Report not found');
+  const fromStatus = report.issues.status;
+  const toStatus = input.fixed ? fromStatus : 'reopened';
+  if (!input.fixed && fromStatus === 'closed') {
+    unwrap(await supabase.from('issues').update({ status: 'reopened', updated_at: new Date().toISOString() }).eq('id', report.issue_id), 'Could not reopen issue');
+  }
+  unwrap(await supabase.from('status_history').insert({
+    issue_id: report.issue_id, changed_by: user.id, from_status: fromStatus, to_status: toStatus,
+    note: input.fixed ? 'Citizen confirmed the repair' : `Citizen requested review: ${input.comment || 'Issue persists'}`
+  }), 'Could not save feedback');
+  res.json({ fixed: input.fixed, status: toStatus });
 }));
 
 export default router;

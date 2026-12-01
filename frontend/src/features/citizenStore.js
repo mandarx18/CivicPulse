@@ -3,6 +3,22 @@ import { ISSUE_CATEGORIES } from './priority'
 
 const STORAGE_KEY = 'civicpulse_citizen_incidents_v1'
 const EARTH_RADIUS_M = 6371000
+const CATEGORY_TO_API = { overflowing_bin: 'garbage_overflow' }
+const CATEGORY_FROM_API = { garbage_overflow: 'overflowing_bin' }
+const STATUS_FROM_API = {
+  new: 'Reported', assigned: 'Assigned', pending_verify: 'Verification Pending',
+  closed: 'Resolved', reopened: 'Reported',
+}
+
+function deviceHash() {
+  const key = 'civicpulse_device_hash'
+  let value = localStorage.getItem(key)
+  if (!value) {
+    value = globalThis.crypto?.randomUUID?.() || `browser_${Date.now()}_${Math.random()}`
+    localStorage.setItem(key, value)
+  }
+  return value
+}
 
 /**
  * Exact Haversine distance in meters from 05_AI_Engine_PRD.md.
@@ -266,7 +282,7 @@ export async function analyzeCitizenReport({
   if (isClerkMode && typeof getToken === 'function') {
     try {
       const formData = new FormData()
-      formData.append('image', file)
+      formData.append('photo', file)
       formData.append('lat', String(lat))
       formData.append('lng', String(lng))
       if (accuracy !== null && accuracy !== undefined) {
@@ -282,7 +298,15 @@ export async function analyzeCitizenReport({
         body: formData,
         getToken,
       })
-      return { source: 'api', ...data }
+      return {
+        source: 'api', ...data,
+        category: CATEGORY_FROM_API[data.category] || data.category,
+        candidates: (data.candidates || []).map((item) => ({
+          ...item,
+          category: CATEGORY_FROM_API[item.category] || item.category,
+          status: STATUS_FROM_API[item.status] || item.status,
+        })),
+      }
     } catch {
       // Fall through cleanly to honest degraded manual mode if backend is offline
     }
@@ -296,14 +320,13 @@ export async function analyzeCitizenReport({
     category: null,
     severity_suggestion: 3,
     reason:
-      'Local AI engine / Flask backend is not connected. Manual category selection is active (no fabricated AI scores).',
+      'Gemini / Node.js backend is not connected. Manual category selection is active (no fabricated AI scores).',
     candidates,
     ai_available: false,
   }
 }
 
 export async function submitCitizenReport({
-  draftId,
   category,
   duplicateIncidentId,
   file,
@@ -315,17 +338,27 @@ export async function submitCitizenReport({
   getToken,
   isClerkMode,
 }) {
-  if (isClerkMode && typeof getToken === 'function' && draftId && !draftId.startsWith('local_draft_')) {
+  if (isClerkMode && typeof getToken === 'function') {
+    const formData = new FormData()
+    formData.append('photo', file)
+    formData.append('lat', String(lat))
+    formData.append('lng', String(lng))
+    formData.append('deviceHash', deviceHash())
+    formData.append('category', CATEGORY_TO_API[category] || category)
+    if (description) formData.append('description', description)
+    if (accuracy !== null && accuracy !== undefined) formData.append('gpsAccuracy', String(accuracy))
     const data = await apiRequest('/reports', {
       method: 'POST',
-      body: {
-        draft_id: draftId,
-        category,
-        duplicate_incident_id: duplicateIncidentId || null,
-      },
+      body: formData,
       getToken,
     })
-    return { source: 'api', ...data }
+    return {
+      source: 'api',
+      incident_id: data.issueId,
+      tracking_code: data.ticketToken,
+      status: STATUS_FROM_API[data.status] || data.status,
+      linked: data.merged,
+    }
   }
 
   const nowIso = new Date().toISOString()
@@ -415,8 +448,33 @@ export async function submitCitizenReport({
 export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
   if (isClerkMode && typeof getToken === 'function') {
     try {
-      const data = await apiRequest('/incidents/mine', { getToken })
-      const items = Array.isArray(data) ? data : data?.items || []
+      const data = await apiRequest('/reports/mine', { getToken })
+      const items = (Array.isArray(data) ? data : []).map((report) => {
+        const issue = report.issues || {}
+        const verification = issue.verifications?.at(-1)
+        return {
+          id: report.id,
+          incident_id: issue.id,
+          tracking_code: report.ticket_token,
+          category: CATEGORY_FROM_API[issue.category] || issue.category,
+          severity: issue.severity,
+          lat: report.lat,
+          lng: report.lng,
+          gps_accuracy: report.gps_accuracy,
+          status: STATUS_FROM_API[issue.status] || issue.status,
+          reporter_count: issue.report_count || 1,
+          description: report.description || issue.ai_reason,
+          image_preview_url: report.photoUrl,
+          created_at: report.created_at,
+          updated_at: issue.updated_at,
+          evidence: verification ? {
+            verdict: verification.verdict,
+            reason: verification.reason,
+            captured_at: verification.created_at,
+          } : null,
+          events: [],
+        }
+      })
       return { source: 'api', items }
     } catch {
       // Fallback to local demo store if API is not running
@@ -427,7 +485,7 @@ export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
 
 export async function submitCitizenFeedback({ incidentId, fixed, comment, getToken, isClerkMode }) {
   if (isClerkMode && typeof getToken === 'function' && !String(incidentId).startsWith('demo-')) {
-    return apiRequest(`/incidents/${incidentId}/feedback`, {
+    return apiRequest(`/reports/${incidentId}/feedback`, {
       method: 'POST',
       body: { fixed, comment },
       getToken,

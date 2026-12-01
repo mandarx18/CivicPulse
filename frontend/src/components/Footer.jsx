@@ -14,8 +14,8 @@ export function Footer() {
               Chapter 2 (Domain 02).
             </p>
             <p className="mt-2 text-xs leading-relaxed text-slate-500">
-              Prototype workflow built with React, Tailwind CSS, Clerk Auth, Flask REST API, local
-              CLIP + pHash, and Supabase PostgreSQL/Storage.
+              Workflow built with React, Tailwind CSS, Clerk Auth, a Node.js REST API, Gemini,
+              and Supabase PostgreSQL/Storage.
             </p>
           </div>
 

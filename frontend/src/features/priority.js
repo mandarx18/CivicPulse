@@ -9,7 +9,7 @@ export function computePriorityBreakdown(severity, reporters, days) {
 
   const severityPoints = (40 * clampedSeverity) / 5
   const reporterPoints = 30 * Math.min(clampedReporters / 10, 1)
-  const agingPoints = 30 * Math.min(clampedDays / 7, 1)
+  const agingPoints = 30 * Math.min(clampedDays / 14, 1)
   const total = Math.round((severityPoints + reporterPoints + agingPoints) * 10) / 10
 
   let tier = 'Normal'
@@ -64,6 +64,27 @@ export const ISSUE_CATEGORIES = [
     defaultSeverity: 3,
     department: 'Stormwater & Drainage',
     description: 'Blocked drains and standing water creating traffic and health risks.',
+  },
+  {
+    id: 'streetlight',
+    label: 'Streetlight Failure',
+    defaultSeverity: 2,
+    department: 'Electrical Maintenance',
+    description: 'Broken or unsafe public lighting affecting roads and footpaths.',
+  },
+  {
+    id: 'road_damage',
+    label: 'Other Road Damage',
+    defaultSeverity: 3,
+    department: 'Roads & Traffic Engineering',
+    description: 'Damaged road surfaces, curbs, dividers, or roadside infrastructure.',
+  },
+  {
+    id: 'sewage',
+    label: 'Sewage Overflow',
+    defaultSeverity: 4,
+    department: 'Sewerage Operations',
+    description: 'Open sewage, blocked sewer lines, or wastewater overflowing publicly.',
   },
 ]
 

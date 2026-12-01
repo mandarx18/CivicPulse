@@ -13,7 +13,7 @@ import {
 
 const ROLE_HOME = {
   citizen: '/report',
-  officer: '/admin',
+  admin: '/admin',
   worker: '/worker',
 }
 
@@ -23,7 +23,7 @@ function ClerkAuthBridge({ children }) {
   const { signOut } = useClerkClient()
 
   const value = useMemo(() => {
-    const role = user?.publicMetadata?.role || 'citizen'
+    const role = user?.publicMetadata?.role || null
     return {
       mode: 'clerk',
       isLoaded,
@@ -33,7 +33,7 @@ function ClerkAuthBridge({ children }) {
       displayName:
         user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress || 'User',
       email: user?.primaryEmailAddress?.emailAddress || '',
-      homePath: ROLE_HOME[role] || '/report',
+      homePath: ROLE_HOME[role] || '/',
       getToken,
       signOut: () => signOut({ redirectUrl: '/' }),
       signInLocal: null,
