@@ -23,6 +23,21 @@ import {
 
 const FLASH_HOLD_SECONDS = 5
 const FLASH_HOLD_DURATION_MS = FLASH_HOLD_SECONDS * 1000
+const FLASH_CAPTURE_DELAY_MS = 2750 // Snapshot inside 2.5s–3.0s mid-flash window
+
+function captureVideoFrameBlob(video, maxDim = 1280) {
+  const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight))
+  const width = Math.round(video.videoWidth * scale)
+  const height = Math.round(video.videoHeight * scale)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(video, 0, 0, width, height)
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve({ blob, width, height }), 'image/jpeg', 0.9)
+  })
+}
 
 function formatBytes(bytes) {
   if (!bytes) return '0 KB'
@@ -179,12 +194,15 @@ export function LiveCameraUpload({
     const baselinePixels = sampleVideoFramePixels(video)
     if (!baselinePixels) {
       return {
-        ...analyzeFlashSpecularDelta({
-          baselinePixels: null,
-          litPixels: null,
-          method: 'none',
-        }),
-        depthCheck: analyzeDepthParallax({ frameAPixels: null, frameBPixels: null }),
+        capturedShot: null,
+        livenessCheck: {
+          ...analyzeFlashSpecularDelta({
+            baselinePixels: null,
+            litPixels: null,
+            method: 'none',
+          }),
+          depthCheck: analyzeDepthParallax({ frameAPixels: null, frameBPixels: null }),
+        },
       }
     }
 
@@ -252,9 +270,16 @@ export function LiveCameraUpload({
       const litPixels = sampleVideoFramePixels(video)
       const frameAPixels = litPixels || baselinePixels
 
+      // Capture the actual evidence photograph at 2.75s (within 2.5s–3.0s) while flash is triggered
+      const waitUntilCapture = Math.max(0, FLASH_CAPTURE_DELAY_MS - (performance.now() - startTime))
+      if (waitUntilCapture > 0) {
+        await waitMs(waitUntilCapture)
+      }
+      const capturedShot = await captureVideoFrameBlob(video)
+
       // Maintain maximum-luminance flash hold for the remainder of the 5-second window
-      const elapsedAfterLit = performance.now() - startTime
-      const remainingBeforeDepth = Math.max(600, FLASH_HOLD_DURATION_MS - elapsedAfterLit - 250)
+      const elapsedAfterShot = performance.now() - startTime
+      const remainingBeforeDepth = Math.max(250, FLASH_HOLD_DURATION_MS - elapsedAfterShot - 250)
       await waitMs(remainingBeforeDepth)
 
       const frameBPixels = sampleVideoFramePixels(video)
@@ -275,18 +300,24 @@ export function LiveCameraUpload({
       })
 
       return {
-        ...glareResult,
-        flashDurationSec: FLASH_HOLD_SECONDS,
-        depthCheck,
+        capturedShot,
+        livenessCheck: {
+          ...glareResult,
+          flashDurationSec: FLASH_HOLD_SECONDS,
+          depthCheck,
+        },
       }
     } catch {
       return {
-        ...analyzeFlashSpecularDelta({
-          baselinePixels: null,
-          litPixels: null,
-          method: 'none',
-        }),
-        depthCheck: analyzeDepthParallax({ frameAPixels: null, frameBPixels: null }),
+        capturedShot: null,
+        livenessCheck: {
+          ...analyzeFlashSpecularDelta({
+            baselinePixels: null,
+            litPixels: null,
+            method: 'none',
+          }),
+          depthCheck: analyzeDepthParallax({ frameAPixels: null, frameBPixels: null }),
+        },
       }
     } finally {
       if (countdownId) clearInterval(countdownId)
@@ -333,44 +364,35 @@ export function LiveCameraUpload({
       return
     }
 
-    const maxDim = 1280
-    const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight))
-    const width = Math.round(video.videoWidth * scale)
-    const height = Math.round(video.videoHeight * scale)
-
-    // Snapshot clean full-resolution baseline picture BEFORE triggering the light pulse
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const ctx = canvas.getContext('2d')
-    ctx.drawImage(video, 0, 0, width, height)
-
-    const blobPromise = new Promise((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.9)
-    })
-
     let livenessCheck = null
+    let shot = null
+
     if (enableLightChallenge) {
       setCapturingFlash(true)
       try {
-        livenessCheck = await runLightChallenge(video)
+        const result = await runLightChallenge(video)
+        livenessCheck = result?.livenessCheck || null
+        shot = result?.capturedShot || null
       } finally {
         setCapturingFlash(false)
       }
     }
 
-    const blob = await blobPromise
-    if (!blob) {
+    if (!shot?.blob) {
+      shot = await captureVideoFrameBlob(video)
+    }
+
+    if (!shot?.blob) {
       setCameraError('Failed to capture image from live camera stream.')
       return
     }
-    const capturedFile = new File([blob], `civicpulse-live-${Date.now()}.jpg`, {
+    const capturedFile = new File([shot.blob], `civicpulse-live-${Date.now()}.jpg`, {
       type: 'image/jpeg',
     })
     stopCameraStream()
     onChange(capturedFile, {
       source: 'live-camera',
-      dimensions: `${width} × ${height}`,
+      dimensions: `${shot.width} × ${shot.height}`,
       capturedAt: new Date().toLocaleTimeString(),
       livenessCheck,
     })
