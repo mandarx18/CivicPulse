@@ -88,6 +88,7 @@ create table if not exists public.status_history (
 -- run over the original prototype schema without deleting existing data.
 alter table public.users add column if not exists clerk_user_id text;
 alter table public.users add column if not exists name text;
+alter table public.users alter column name drop not null;
 alter table public.users add column if not exists ward text;
 alter table public.users add column if not exists phone text;
 alter table public.users add column if not exists created_at timestamptz not null default now();
@@ -141,6 +142,25 @@ begin
 end $$;
 
 alter table public.status_history add column if not exists note text;
+
+-- Legacy trigger compatibility: define calculate_priority matching src/lib/geo.js
+create or replace function public.calculate_priority(
+  p_severity smallint,
+  p_report_count bigint,
+  p_created_at timestamptz
+)
+returns real
+language sql
+stable
+as $$
+  select round((
+    100.0 * (
+      0.4 * least(coalesce(p_severity, 1)::double precision / 5.0, 1.0)
+      + 0.3 * least(greatest(coalesce(p_report_count, 0), 0)::double precision / 10.0, 1.0)
+      + 0.3 * least(greatest(extract(epoch from (now() - coalesce(p_created_at, now()))) / 86400.0, 0.0) / 14.0, 1.0)
+    )
+  )::numeric, 2)::real;
+$$;
 
 create index if not exists issues_queue_idx on public.issues(status, priority_score desc);
 create index if not exists issues_location_idx on public.issues(category, lat, lng);
