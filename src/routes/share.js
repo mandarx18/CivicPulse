@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
@@ -34,12 +37,30 @@ const CATEGORY_LABELS = {
 
 function resolvePublicBaseUrl(req) {
   if (config.PUBLIC_BASE_URL) {
-    return config.PUBLIC_BASE_URL.replace(/\/$/, '');
+    return config.PUBLIC_BASE_URL.replace(/\/+$/, '');
   }
   const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim();
   const protocol = forwardedProto || req.protocol || 'http';
   const host = (req.get('host') || `localhost:${config.PORT}`).replace(/[\r\n\0]/g, '');
-  return sanitizeUrl(`${protocol}://${host}`) || `http://localhost:${config.PORT}`;
+  return (sanitizeUrl(`${protocol}://${host}`) || `http://localhost:${config.PORT}`).replace(/\/+$/, '');
+}
+
+const routerIssueIdSchema = z.string().uuid('Invalid issue ID');
+const DEFAULT_INCHARGE_PHOTO_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../assets/default-incharge.jpg'
+);
+
+function sendDefaultInchargePhoto(res) {
+  if (!fs.existsSync(DEFAULT_INCHARGE_PHOTO_PATH)) {
+    throw new AppError(404, 'Ward in-charge photo not found');
+  }
+  res.set({
+    'Content-Type': 'image/jpeg',
+    'Cache-Control': 'public, max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  return res.sendFile(DEFAULT_INCHARGE_PHOTO_PATH);
 }
 
 export function createShareRouter({
@@ -74,6 +95,72 @@ export function createShareRouter({
     };
   });
 
+  router.get('/ward/default-photo', sharePageLimiter, (_req, res) => {
+    return sendDefaultInchargePhoto(res);
+  });
+
+  router.get('/ward/:id/photo', sharePageLimiter, asyncRoute(async (req, res) => {
+    const idParsed = routerIssueIdSchema.safeParse(req.params.id);
+    if (!idParsed.success) throw new AppError(400, 'Invalid ward ID');
+
+    const ward = unwrap(
+      await supabase.from('wards').select('*').eq('id', idParsed.data).maybeSingle(),
+      'Could not load ward'
+    );
+    if (!ward) throw new AppError(404, 'Ward not found');
+
+    if (ward.incharge_photo_path) {
+      const { buffer, contentType } = await fetchPhotoBytes(ward.incharge_photo_path);
+      res.set({
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return res.send(buffer);
+    }
+
+    if (String(ward.incharge_name || '').trim().toLowerCase() === 'meera nair') {
+      return sendDefaultInchargePhoto(res);
+    }
+
+    throw new AppError(404, 'Ward in-charge photo not found');
+  }));
+
+  router.get('/issue/:id/incharge-photo', sharePageLimiter, asyncRoute(async (req, res) => {
+    const idParsed = routerIssueIdSchema.safeParse(req.params.id);
+    if (!idParsed.success) throw new AppError(400, 'Invalid issue ID');
+
+    const issue = unwrap(
+      await supabase.from('issues').select('*').eq('id', idParsed.data).maybeSingle(),
+      'Could not load issue'
+    );
+    if (!issue) throw new AppError(404, 'Issue not found');
+
+    let ward = null;
+    if (issue.ward_id) {
+      const wardLookup = await supabase.from('wards').select('*').eq('id', issue.ward_id).maybeSingle();
+      if (!wardLookup.error) ward = wardLookup.data;
+    }
+
+    const photoPath = issue.ward_incharge_photo_path || ward?.incharge_photo_path;
+    if (photoPath) {
+      const { buffer, contentType } = await fetchPhotoBytes(photoPath);
+      res.set({
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return res.send(buffer);
+    }
+
+    const inchargeName = String(ward?.incharge_name || issue.ward_incharge || '').trim().toLowerCase();
+    if (inchargeName === 'meera nair') {
+      return sendDefaultInchargePhoto(res);
+    }
+
+    throw new AppError(404, 'Ward in-charge photo not found');
+  }));
+
   router.get('/issue/:id/image', sharePageLimiter, asyncRoute(async (req, res) => {
     const idParsed = issueIdSchema.safeParse(req.params.id);
     if (!idParsed.success) throw new AppError(400, 'Invalid issue ID');
@@ -81,7 +168,7 @@ export function createShareRouter({
     const issue = await fetchIssue(idParsed.data);
     if (!issue) throw new AppError(404, 'Issue not found');
 
-    const photoPath = issue.reports?.[0]?.photo_path;
+    const photoPath = issue.reports?.[0]?.photo_path || issue.before_photo_path;
     if (!photoPath) throw new AppError(404, 'Issue photo not found');
 
     const { buffer, contentType } = await fetchPhotoBytes(photoPath);
@@ -104,7 +191,7 @@ export function createShareRouter({
     const baseUrl = resolvePublicBaseUrl(req);
     const shareUrl = `${baseUrl}/share/issue/${issue.id}`;
     const redirectUrl = `${baseUrl}/issues/${issue.id}`;
-    const photoPath = issue.reports?.[0]?.photo_path;
+    const photoPath = issue.reports?.[0]?.photo_path || issue.before_photo_path;
 
     let imageUrl = '';
     if (photoPath) {

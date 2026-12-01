@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
+import { config } from '../config.js';
 import { asyncRoute, AppError } from '../lib/errors.js';
 import { priorityScore } from '../lib/geo.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { wardInfoSchema } from '../lib/wardInfo.js';
+import { upload } from '../middleware/upload.js';
 import { hydrateIssuesAccountability } from '../services/accountability.js';
 import { syncClerkUser, syncUser } from '../services/users.js';
 import { listClerkUsers, setClerkUserRole } from '../services/clerk.js';
@@ -76,12 +79,20 @@ router.patch('/issues/:id/classification', asyncRoute(async (req, res) => {
 
 async function upsertWardInfo(req, res, statusCode) {
   const input = wardInfoSchema.parse(req.body);
+  const updateFields = {
+    ward_name_or_number: input.ward_name_or_number,
+    ward_incharge: input.ward_incharge,
+    updated_at: new Date().toISOString(),
+  };
+  if (input.ward_id !== undefined) {
+    updateFields.ward_id = input.ward_id;
+  }
   const issue = unwrap(
     await supabase
       .from('issues')
-      .update({ ...input, updated_at: new Date().toISOString() })
+      .update(updateFields)
       .eq('id', req.params.id)
-      .select('id, ward_name_or_number, ward_incharge, updated_at')
+      .select('id, ward_id, ward_name_or_number, ward_incharge, updated_at')
       .maybeSingle(),
     'Could not save ward info'
   );
@@ -110,9 +121,9 @@ router.delete('/issues/:id/ward-info', asyncRoute(async (req, res) => {
   const issue = unwrap(
     await supabase
       .from('issues')
-      .update({ ward_name_or_number: null, ward_incharge: null, updated_at: new Date().toISOString() })
+      .update({ ward_id: null, ward_name_or_number: null, ward_incharge: null, updated_at: new Date().toISOString() })
       .eq('id', req.params.id)
-      .select('id, ward_name_or_number, ward_incharge, updated_at')
+      .select('id, ward_id, ward_name_or_number, ward_incharge, updated_at')
       .maybeSingle(),
     'Could not delete ward info'
   );
@@ -137,6 +148,125 @@ router.post('/issues/:id/assign', asyncRoute(async (req, res) => {
 
 router.get('/audit', asyncRoute(async (_req, res) => {
   res.json(unwrap(await supabase.from('status_history').select('*, issue:issues(category), user:users(name, role)').order('created_at', { ascending: false }).limit(250), 'Could not load audit log'));
+}));
+
+const wardUuidSchema = z.string().uuid('Invalid ward ID');
+
+async function uploadInchargePhoto(file) {
+  const extension = (file.mimetype.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  const objectPath = `ward-incharge/${randomUUID()}.${extension}`;
+  unwrap(
+    await supabase.storage
+      .from(config.SUPABASE_STORAGE_BUCKET)
+      .upload(objectPath, file.buffer, { contentType: file.mimetype }),
+    'Ward in-charge photo upload failed'
+  );
+  return objectPath;
+}
+
+function formatWardRow(row) {
+  if (!row) return null;
+  const isMeeraDemo = String(row.incharge_name || '').trim().toLowerCase() === 'meera nair';
+  const hasPhoto = Boolean(row.incharge_photo_path) || isMeeraDemo;
+  const version = encodeURIComponent(String(row.updated_at || '1'));
+  return {
+    id: row.id,
+    ward_name_or_number: row.ward_name_or_number,
+    ward_incharge: row.incharge_name,
+    incharge_designation: row.incharge_designation || 'Ward Officer',
+    ward_incharge_photo_url: hasPhoto ? `/share/ward/${row.id}/photo?v=${version}` : null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+router.get('/wards', asyncRoute(async (_req, res) => {
+  const { data, error } = await supabase
+    .from('wards')
+    .select('*')
+    .order('ward_name_or_number', { ascending: true });
+
+  if (error?.code === 'PGRST205') {
+    return res.json([]);
+  }
+  const rows = unwrap({ data, error }, 'Could not load ward info');
+  res.json(rows.map(formatWardRow));
+}));
+
+router.post('/wards', upload.single('photo'), asyncRoute(async (req, res) => {
+  const input = wardInfoSchema.parse(req.body);
+  const payload = {
+    ward_name_or_number: input.ward_name_or_number,
+    incharge_name: input.ward_incharge,
+  };
+  if (req.file) {
+    payload.incharge_photo_path = await uploadInchargePhoto(req.file);
+  }
+
+  const { data, error } = await supabase
+    .from('wards')
+    .insert(payload)
+    .select('*')
+    .single();
+
+  if (error?.code === 'PGRST205' || error?.code === '42703' || error?.code === 'PGRST204') {
+    throw new AppError(503, 'Database migration pending: run supabase/setup.sql in Supabase SQL Editor.');
+  }
+  res.status(201).json(formatWardRow(unwrap({ data, error }, 'Could not create ward info')));
+}));
+
+async function updateWardRecord(req, res) {
+  const idParsed = wardUuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) throw new AppError(400, 'Invalid ward ID');
+  const input = wardInfoSchema.parse(req.body);
+
+  const payload = {
+    ward_name_or_number: input.ward_name_or_number,
+    incharge_name: input.ward_incharge,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (req.file) {
+    payload.incharge_photo_path = await uploadInchargePhoto(req.file);
+  } else if (req.body?.removePhoto === 'true' || req.body?.removePhoto === true) {
+    payload.incharge_photo_path = null;
+  }
+
+  const { data, error } = await supabase
+    .from('wards')
+    .update(payload)
+    .eq('id', idParsed.data)
+    .select('*')
+    .maybeSingle();
+
+  if (error?.code === 'PGRST205' || error?.code === '42703' || error?.code === 'PGRST204') {
+    throw new AppError(503, 'Database migration pending: run supabase/setup.sql in Supabase SQL Editor.');
+  }
+  const updated = unwrap({ data, error }, 'Could not update ward info');
+  if (!updated) throw new AppError(404, 'Ward info not found');
+  res.json(formatWardRow(updated));
+}
+
+router.put('/wards/:id', upload.single('photo'), asyncRoute(updateWardRecord));
+router.patch('/wards/:id', upload.single('photo'), asyncRoute(updateWardRecord));
+
+router.delete('/wards/:id', asyncRoute(async (req, res) => {
+  const idParsed = wardUuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) throw new AppError(400, 'Invalid ward ID');
+
+  const { data, error } = await supabase
+    .from('wards')
+    .delete()
+    .eq('id', idParsed.data)
+    .select('id')
+    .maybeSingle();
+
+  if (error?.code === 'PGRST205') {
+    throw new AppError(503, 'Database migration pending: run supabase/setup.sql in Supabase SQL Editor.');
+  }
+  const deleted = unwrap({ data, error }, 'Could not delete ward info');
+  if (!deleted) throw new AppError(404, 'Ward info not found');
+  res.json({ deleted: true, id: deleted.id });
 }));
 
 export default router;

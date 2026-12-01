@@ -1,10 +1,15 @@
 import { Link, NavLink } from 'react-router-dom'
-import { ClipboardList, Home, LogIn, LogOut, Shield, UserPlus, Users } from 'lucide-react'
+import { Building2, ClipboardList, Home, LogIn, LogOut, Shield, UserPlus, Users } from 'lucide-react'
 import { UserButton } from '@clerk/react'
 import { BrandMark } from './BrandMark'
 import { isClerkConfigured, useCivicAuth } from '../auth/authContext'
 
-export function AdminDashboardLayout({ children, issueCount = null, workerCount = null }) {
+export function AdminDashboardLayout({
+  children,
+  issueCount = null,
+  workerCount = null,
+  wardCount = null,
+}) {
   const { isLoaded, isSignedIn, displayName, role, signOut } = useCivicAuth()
 
   return (
@@ -72,11 +77,11 @@ export function AdminDashboardLayout({ children, issueCount = null, workerCount 
           </div>
         </div>
 
-        {/* Two-Page Admin Navigation Bar (equal-width 2-col on mobile) */}
+        {/* Admin Navigation Bar */}
         <div className="border-t border-slate-200 bg-slate-50/90">
           <nav
             aria-label="Admin dashboard pages"
-            className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-3 py-2 sm:flex sm:items-center sm:px-6 lg:px-8"
+            className="mx-auto grid max-w-7xl grid-cols-3 gap-2 px-3 py-2 sm:flex sm:items-center sm:px-6 lg:px-8"
           >
             <NavLink
               to="/admin"
@@ -115,6 +120,26 @@ export function AdminDashboardLayout({ children, issueCount = null, workerCount 
               {workerCount !== null && (
                 <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 font-mono text-[11px] font-bold text-white">
                   {workerCount}
+                </span>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/admin/ward-info"
+              className={({ isActive }) =>
+                `inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors sm:justify-start sm:px-4 sm:text-sm ${
+                  isActive
+                    ? 'bg-navy-900 text-white shadow-xs'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                }`
+              }
+            >
+              <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate sm:hidden">3. Ward Info</span>
+              <span className="hidden sm:inline">3. Ward Info</span>
+              {wardCount !== null && (
+                <span className="shrink-0 rounded-full bg-civic-blue px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                  {wardCount}
                 </span>
               )}
             </NavLink>

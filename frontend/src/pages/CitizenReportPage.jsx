@@ -95,6 +95,15 @@ export function CitizenReportPage() {
     }
   }
 
+  const isNonCivicIssue = Boolean(
+    analysisDraft &&
+      analysisDraft.ai_available !== false &&
+      (analysisDraft.is_civic_issue === false ||
+        /\b(does not depict|do not depict|not depict any civic|no identifiable civic|does not show any civic|not a civic|no civic (infrastructure )?issue|unrelated to (public )?civic)\b/i.test(
+          analysisDraft.reason || ''
+        ))
+  )
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (submitting) return
@@ -109,6 +118,12 @@ export function CitizenReportPage() {
     }
     if (!analysisDraft) {
       setSubmitError('Run "Analyze & Check Nearby Duplicates" first before submitting.')
+      return
+    }
+    if (isNonCivicIssue) {
+      setSubmitError(
+        'This photo does not depict a civic infrastructure issue. Capture a valid civic issue photo and re-analyze to unlock submission.'
+      )
       return
     }
     if (!selectedCategory) {
@@ -277,120 +292,135 @@ export function CitizenReportPage() {
             {analysisDraft && (
               <div className="mt-5 space-y-4 border-t border-slate-200 pt-5">
                 <div
+                  role={isNonCivicIssue ? 'alert' : undefined}
                   className={`rounded-xl border p-3.5 text-xs ${
-                    analysisDraft.source === 'api' && analysisDraft.ai_available !== false
-                      ? 'border-sky-200 bg-sky-50 text-sky-950'
-                      : 'border-amber-200 bg-amber-50 text-amber-950'
+                    isNonCivicIssue
+                      ? 'border-red-300 bg-red-50 text-red-950'
+                      : analysisDraft.source === 'api' && analysisDraft.ai_available !== false
+                        ? 'border-sky-200 bg-sky-50 text-sky-950'
+                        : 'border-amber-200 bg-amber-50 text-amber-950'
                   }`}
                 >
                   <p className="font-bold">
-                    {analysisDraft.source === 'api' && analysisDraft.ai_available !== false
-                      ? 'CLIP Category Suggestion'
-                      : 'AI Unavailable — Manual Category Mode'}
+                    {isNonCivicIssue
+                      ? 'Not a Civic Infrastructure Issue — Submission Blocked'
+                      : analysisDraft.source === 'api' && analysisDraft.ai_available !== false
+                        ? 'CLIP Category Suggestion'
+                        : 'AI Unavailable — Manual Category Mode'}
                   </p>
                   <p className="mt-1 leading-relaxed">{analysisDraft.reason}</p>
-                </div>
-
-                <div>
-                  <label htmlFor="category-select" className="block text-xs font-bold text-navy-900">
-                    Confirm Issue Category
-                  </label>
-                  <select
-                    id="category-select"
-                    value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-navy-900"
-                  >
-                    {ALL_CATEGORIES.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1.5 text-[11px] text-slate-600">
-                    Suggested rule-based severity:{' '}
-                    <strong className="text-navy-900">
-                      {suggestedSeverity}/5 ({SEVERITY_RUBRIC[suggestedSeverity]})
-                    </strong>{' '}
-                    — confirmed by ward officer.
-                  </p>
-                </div>
-
-                {/* 50m Duplicate Candidates */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-center gap-2 text-xs font-bold text-navy-900">
-                    <CopyCheck className="h-4 w-4 text-civic-blue" aria-hidden="true" />
-                    <span>
-                      50m Duplicate Check ({analysisDraft.candidates?.length || 0} candidate
-                      {analysisDraft.candidates?.length === 1 ? '' : 's'})
-                    </span>
-                  </div>
-
-                  {analysisDraft.candidates?.length > 0 ? (
-                    <div className="mt-3 space-y-2.5">
-                      <p className="text-[11px] text-slate-600">
-                        Confirm if your photo matches an active nearby incident, or keep as a separate
-                        report:
-                      </p>
-                      {analysisDraft.candidates.map((cand) => (
-                        <label
-                          key={cand.incident_id}
-                          className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-xs transition-colors ${
-                            duplicateChoice === cand.incident_id
-                              ? 'border-navy-900 bg-white ring-1 ring-navy-900'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="duplicate-choice"
-                            checked={duplicateChoice === cand.incident_id}
-                            onChange={() => setDuplicateChoice(cand.incident_id)}
-                            className="mt-0.5 accent-navy-900"
-                          />
-                          <div className="flex-1">
-                            <div className="flex flex-wrap items-center justify-between gap-1">
-                              <span className="font-mono font-bold text-navy-900">
-                                {cand.tracking_code}
-                              </span>
-                              <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-900">
-                                {cand.distance_m}m away
-                              </span>
-                            </div>
-                            <p className="mt-1 text-slate-600">
-                              Status: <strong>{cand.status}</strong> · {cand.reporter_count} unique
-                              reporters
-                              {cand.cosine_similarity !== null &&
-                                ` · Cosine ${Number(cand.cosine_similarity).toFixed(2)}`}
-                            </p>
-                          </div>
-                        </label>
-                      ))}
-
-                      <label
-                        className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-3 text-xs font-semibold ${
-                          duplicateChoice === null
-                            ? 'border-navy-900 bg-white ring-1 ring-navy-900'
-                            : 'border-slate-200 bg-white'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="duplicate-choice"
-                          checked={duplicateChoice === null}
-                          onChange={() => setDuplicateChoice(null)}
-                          className="accent-navy-900"
-                        />
-                        <span>Report as a separate new incident</span>
-                      </label>
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-xs text-slate-600">
-                      No active matching incidents found within 50m. A new tracking code will be
-                      issued on submit.
+                  {isNonCivicIssue && (
+                    <p className="mt-2 font-semibold text-red-900">
+                      Retake a live photo of an actual civic issue (pothole, garbage, waterlogging,
+                      streetlight, road damage, or sewage) and re-analyze to unlock submission.
                     </p>
                   )}
                 </div>
+
+                {!isNonCivicIssue && (
+                  <>
+                    <div>
+                      <label htmlFor="category-select" className="block text-xs font-bold text-navy-900">
+                        Confirm Issue Category
+                      </label>
+                      <select
+                        id="category-select"
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value)}
+                        className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-navy-900"
+                      >
+                        {ALL_CATEGORIES.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-1.5 text-[11px] text-slate-600">
+                        Suggested rule-based severity:{' '}
+                        <strong className="text-navy-900">
+                          {suggestedSeverity}/5 ({SEVERITY_RUBRIC[suggestedSeverity]})
+                        </strong>{' '}
+                        — confirmed by ward officer.
+                      </p>
+                    </div>
+
+                    {/* 50m Duplicate Candidates */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="flex items-center gap-2 text-xs font-bold text-navy-900">
+                        <CopyCheck className="h-4 w-4 text-civic-blue" aria-hidden="true" />
+                        <span>
+                          50m Duplicate Check ({analysisDraft.candidates?.length || 0} candidate
+                          {analysisDraft.candidates?.length === 1 ? '' : 's'})
+                        </span>
+                      </div>
+
+                      {analysisDraft.candidates?.length > 0 ? (
+                        <div className="mt-3 space-y-2.5">
+                          <p className="text-[11px] text-slate-600">
+                            Confirm if your photo matches an active nearby incident, or keep as a separate
+                            report:
+                          </p>
+                          {analysisDraft.candidates.map((cand) => (
+                            <label
+                              key={cand.incident_id}
+                              className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-xs transition-colors ${
+                                duplicateChoice === cand.incident_id
+                                  ? 'border-navy-900 bg-white ring-1 ring-navy-900'
+                                  : 'border-slate-200 bg-white hover:border-slate-300'
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name="duplicate-choice"
+                                checked={duplicateChoice === cand.incident_id}
+                                onChange={() => setDuplicateChoice(cand.incident_id)}
+                                className="mt-0.5 accent-navy-900"
+                              />
+                              <div className="flex-1">
+                                <div className="flex flex-wrap items-center justify-between gap-1">
+                                  <span className="font-mono font-bold text-navy-900">
+                                    {cand.tracking_code}
+                                  </span>
+                                  <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-900">
+                                    {cand.distance_m}m away
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-slate-600">
+                                  Status: <strong>{cand.status}</strong> · {cand.reporter_count} unique
+                                  reporters
+                                  {cand.cosine_similarity !== null &&
+                                    ` · Cosine ${Number(cand.cosine_similarity).toFixed(2)}`}
+                                </p>
+                              </div>
+                            </label>
+                          ))}
+
+                          <label
+                            className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-3 text-xs font-semibold ${
+                              duplicateChoice === null
+                                ? 'border-navy-900 bg-white ring-1 ring-navy-900'
+                                : 'border-slate-200 bg-white'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="duplicate-choice"
+                              checked={duplicateChoice === null}
+                              onChange={() => setDuplicateChoice(null)}
+                              className="accent-navy-900"
+                            />
+                            <span>Report as a separate new incident</span>
+                          </label>
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-xs text-slate-600">
+                          No active matching incidents found within 50m. A new tracking code will be
+                          issued on submit.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -406,7 +436,7 @@ export function CitizenReportPage() {
 
             <button
               type="submit"
-              disabled={!analysisDraft || submitting}
+              disabled={!analysisDraft || submitting || isNonCivicIssue}
               className="mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
@@ -416,9 +446,11 @@ export function CitizenReportPage() {
               )}
               {submitting
                 ? 'Submitting Report...'
-                : duplicateChoice
-                  ? 'Confirm & Link to Existing Incident'
-                  : 'Submit New Issue Report'}
+                : isNonCivicIssue
+                  ? 'Blocked — Not a Civic Issue'
+                  : duplicateChoice
+                    ? 'Confirm & Link to Existing Incident'
+                    : 'Submit New Issue Report'}
             </button>
           </section>
         </div>

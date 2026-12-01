@@ -6,6 +6,7 @@ import { CitizenIssuesPage } from './pages/CitizenIssuesPage'
 import { WorkerTasksPage } from './pages/WorkerTasksPage'
 import { WorkerTaskDetailPage } from './pages/WorkerTaskDetailPage'
 import { AdminIssuesPage } from './pages/AdminIssuesPage'
+import { AdminWardInfoPage } from './pages/AdminWardInfoPage'
 import { AdminWorkersPage } from './pages/AdminWorkersPage'
 import { useCivicAuth } from './auth/authContext'
 
@@ -32,9 +33,10 @@ export default function App() {
       <Route path="/worker" element={<RoleRoute role="worker"><WorkerTasksPage /></RoleRoute>} />
       <Route path="/worker/tasks/:id" element={<RoleRoute role="worker"><WorkerTaskDetailPage /></RoleRoute>} />
 
-      {/* Two-page Admin / Ward Officer Dashboard */}
+      {/* Admin / Ward Officer Dashboard */}
       <Route path="/admin" element={<RoleRoute role="admin"><AdminIssuesPage /></RoleRoute>} />
       <Route path="/admin/workers" element={<RoleRoute role="admin"><AdminWorkersPage /></RoleRoute>} />
+      <Route path="/admin/ward-info" element={<RoleRoute role="admin"><AdminWardInfoPage /></RoleRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

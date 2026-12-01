@@ -8,6 +8,9 @@ import { WARD_INFO_MAX_LENGTH, hasWardInfo, validateWardInfo } from '../features
 export function WardInfoSection({
   wardNameOrNumber = null,
   wardIncharge = null,
+  wardInchargePhotoUrl = null,
+  wardId = null,
+  savedWards = [],
   editable = false,
   onSave,
   onDelete,
@@ -19,6 +22,7 @@ export function WardInfoSection({
 
   const [isEditing, setIsEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [selectedWardId, setSelectedWardId] = useState(wardId || '')
   const [wardInput, setWardInput] = useState(wardNameOrNumber || '')
   const [inchargeInput, setInchargeInput] = useState(wardIncharge || '')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -26,6 +30,7 @@ export function WardInfoSection({
   const [busy, setBusy] = useState(false)
 
   const openForm = () => {
+    setSelectedWardId(wardId || '')
     setWardInput(wardNameOrNumber || '')
     setInchargeInput(wardIncharge || '')
     setFieldErrors({})
@@ -35,6 +40,7 @@ export function WardInfoSection({
   }
 
   const handleCancel = () => {
+    setSelectedWardId(wardId || '')
     setWardInput(wardNameOrNumber || '')
     setInchargeInput(wardIncharge || '')
     setFieldErrors({})
@@ -60,6 +66,7 @@ export function WardInfoSection({
     try {
       await onSave({
         ...values,
+        ward_id: selectedWardId || null,
         isEdit: savedExists,
       })
       setIsEditing(false)
@@ -166,6 +173,38 @@ export function WardInfoSection({
 
       {isEditing ? (
         <form onSubmit={handleSubmit} noValidate className="mt-3 space-y-3">
+          {savedWards.length > 0 && (
+            <div>
+              <label
+                htmlFor="saved-ward-preset"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Select from Saved Ward Info (optional)
+              </label>
+              <select
+                id="saved-ward-preset"
+                value={selectedWardId}
+                onChange={(e) => {
+                  const chosenId = e.target.value
+                  setSelectedWardId(chosenId)
+                  const match = savedWards.find((w) => w.id === chosenId)
+                  if (match) {
+                    setWardInput(match.ward_name_or_number || '')
+                    setInchargeInput(match.ward_incharge || '')
+                    setFieldErrors({})
+                  }
+                }}
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-navy-900"
+              >
+                <option value="">Custom entry...</option>
+                {savedWards.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.ward_name_or_number} — {w.ward_incharge}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -282,8 +321,15 @@ export function WardInfoSection({
             <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Ward In-charge
             </dt>
-            <dd className="mt-0.5 break-words text-xs font-bold text-navy-900">
-              {wardIncharge}
+            <dd className="mt-1 flex items-center gap-2 break-words text-xs font-bold text-navy-900">
+              {wardInchargePhotoUrl && (
+                <img
+                  src={wardInchargePhotoUrl}
+                  alt={wardIncharge || 'Ward In-charge'}
+                  className="h-7 w-7 shrink-0 rounded-full border border-slate-300 object-cover"
+                />
+              )}
+              <span>{wardIncharge}</span>
             </dd>
           </div>
         </dl>

@@ -76,6 +76,7 @@ function adaptApiIncident(issue) {
     assigned_at: activeTask?.assigned_at || null,
     ward_name_or_number: issue.ward_name_or_number ?? null,
     ward_incharge: issue.ward_incharge ?? null,
+    ward_incharge_photo_url: issue.wardInchargePhotoUrl ?? null,
     isOverdue: typeof issue.isOverdue === 'boolean' ? issue.isOverdue : undefined,
     daysPending: typeof issue.daysPending === 'number' ? issue.daysPending : undefined,
     overdueSince: issue.overdueSince ?? issue.overdue_since ?? null,
@@ -401,12 +402,13 @@ export async function reviewIncidentEvidence({
   return loadMergedLocalAdminIncidents().find((i) => i.id === incidentId)
 }
 
-function updateLocalWardInfo({ incidentId, wardNameOrNumber, wardIncharge, note, eventType }) {
+function updateLocalWardInfo({ incidentId, wardId = null, wardNameOrNumber, wardIncharge, note, eventType }) {
   const nowIso = new Date().toISOString()
   const applyWard = (item) => {
     if (item.id !== incidentId) return item
     return {
       ...item,
+      ward_id: wardId,
       ward_name_or_number: wardNameOrNumber,
       ward_incharge: wardIncharge,
       updated_at: nowIso,
@@ -431,6 +433,7 @@ function updateLocalWardInfo({ incidentId, wardNameOrNumber, wardIncharge, note,
 
 export async function saveIssueWardInfo({
   incidentId,
+  wardId = null,
   wardNameOrNumber,
   wardIncharge,
   isEdit = false,
@@ -445,13 +448,17 @@ export async function saveIssueWardInfo({
   if (isClerkMode && typeof getToken === 'function' && !String(incidentId).startsWith('demo-')) {
     return apiRequest(`/admin/issues/${incidentId}/ward-info`, {
       method: isEdit ? 'PUT' : 'POST',
-      body: values,
+      body: {
+        ...values,
+        ...(wardId ? { ward_id: wardId } : { ward_id: null }),
+      },
       getToken,
     })
   }
 
   return updateLocalWardInfo({
     incidentId,
+    wardId,
     wardNameOrNumber: values.ward_name_or_number,
     wardIncharge: values.ward_incharge,
     eventType: isEdit ? 'ward_info_updated' : 'ward_info_added',
@@ -474,4 +481,147 @@ export async function deleteIssueWardInfo({ incidentId, getToken, isClerkMode })
     eventType: 'ward_info_deleted',
     note: 'Removed ward info assignment from issue.',
   })
+}
+
+const WARDS_STORAGE_KEY = 'civicpulse_wards_v1'
+
+function loadLocalWards() {
+  try {
+    const raw = localStorage.getItem(WARDS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function saveLocalWards(items) {
+  try {
+    localStorage.setItem(WARDS_STORAGE_KEY, JSON.stringify(items))
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export async function fetchAdminWards({ getToken, isClerkMode }) {
+  if (isClerkMode && typeof getToken === 'function') {
+    const data = await apiRequest('/admin/wards', { getToken })
+    return { source: 'api', items: Array.isArray(data) ? data : [] }
+  }
+  return { source: 'local-demo', items: loadLocalWards() }
+}
+
+function wardPhotoToPreviewUrl(file) {
+  return new Promise((resolve) => {
+    if (!file) {
+      resolve(null)
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const val = typeof reader.result === 'string' ? reader.result : null
+      resolve(val && val.length < 450000 ? val : null)
+    }
+    reader.onerror = () => resolve(null)
+    reader.readAsDataURL(file)
+  })
+}
+
+export async function createAdminWard({
+  wardNameOrNumber,
+  wardIncharge,
+  photoFile = null,
+  getToken,
+  isClerkMode,
+}) {
+  const { valid, errors, values } = validateWardInfo({ wardNameOrNumber, wardIncharge })
+  if (!valid) {
+    throw new Error(errors.ward_name_or_number || errors.ward_incharge || 'Invalid ward info.')
+  }
+
+  if (isClerkMode && typeof getToken === 'function') {
+    let body = values
+    if (photoFile) {
+      const formData = new FormData()
+      formData.append('ward_name_or_number', values.ward_name_or_number)
+      formData.append('ward_incharge', values.ward_incharge)
+      formData.append('photo', photoFile)
+      body = formData
+    }
+    return apiRequest('/admin/wards', {
+      method: 'POST',
+      body,
+      getToken,
+    })
+  }
+
+  const nowIso = new Date().toISOString()
+  const previewUrl = await wardPhotoToPreviewUrl(photoFile)
+  const isMeeraDemo = values.ward_incharge.toLowerCase() === 'meera nair'
+  const record = {
+    id: `demo-ward-${Date.now()}`,
+    ...values,
+    ward_incharge_photo_url: previewUrl || (isMeeraDemo ? '/share/ward/default-photo' : null),
+    created_at: nowIso,
+    updated_at: nowIso,
+  }
+  saveLocalWards([record, ...loadLocalWards()])
+  return record
+}
+
+export async function updateAdminWard({
+  wardId,
+  wardNameOrNumber,
+  wardIncharge,
+  photoFile = null,
+  removePhoto = false,
+  getToken,
+  isClerkMode,
+}) {
+  const { valid, errors, values } = validateWardInfo({ wardNameOrNumber, wardIncharge })
+  if (!valid) {
+    throw new Error(errors.ward_name_or_number || errors.ward_incharge || 'Invalid ward info.')
+  }
+
+  if (isClerkMode && typeof getToken === 'function' && !String(wardId).startsWith('demo-')) {
+    let body = { ...values, ...(removePhoto ? { removePhoto: true } : {}) }
+    if (photoFile) {
+      const formData = new FormData()
+      formData.append('ward_name_or_number', values.ward_name_or_number)
+      formData.append('ward_incharge', values.ward_incharge)
+      formData.append('photo', photoFile)
+      body = formData
+    }
+    return apiRequest(`/admin/wards/${wardId}`, {
+      method: 'PUT',
+      body,
+      getToken,
+    })
+  }
+
+  const nowIso = new Date().toISOString()
+  const previewUrl = await wardPhotoToPreviewUrl(photoFile)
+  const updated = loadLocalWards().map((item) => {
+    if (item.id !== wardId) return item
+    let nextPhoto = item.ward_incharge_photo_url || null
+    if (previewUrl) nextPhoto = previewUrl
+    else if (removePhoto) nextPhoto = null
+    return { ...item, ...values, ward_incharge_photo_url: nextPhoto, updated_at: nowIso }
+  })
+  saveLocalWards(updated)
+  return updated.find((item) => item.id === wardId) || null
+}
+
+export async function deleteAdminWard({ wardId, getToken, isClerkMode }) {
+  if (isClerkMode && typeof getToken === 'function' && !String(wardId).startsWith('demo-')) {
+    return apiRequest(`/admin/wards/${wardId}`, {
+      method: 'DELETE',
+      getToken,
+    })
+  }
+
+  const remaining = loadLocalWards().filter((item) => item.id !== wardId)
+  saveLocalWards(remaining)
+  return { deleted: true, id: wardId }
 }

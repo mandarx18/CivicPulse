@@ -177,6 +177,15 @@ export function escapeHtml(value) {
     .replace(/\//g, '&#x2F;');
 }
 
+export function escapeAttr(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function sanitizeUrl(value) {
   const cleaned = String(value ?? '').replace(/[\r\n\0]/g, '').trim();
   if (!cleaned) return '';
@@ -207,9 +216,9 @@ export function renderShareIssueHtml({
 }) {
   const safeTitle = escapeHtml(cleanText(title) || 'CivicPulse Issue Accountability');
   const safeDescription = escapeHtml(cleanText(description) || 'Unresolved civic issue report on CivicPulse AI.');
-  const safeShareUrl = escapeHtml(sanitizeUrl(shareUrl));
-  const safeImageUrl = escapeHtml(sanitizeUrl(imageUrl));
-  const safeRedirectUrl = escapeHtml(sanitizeUrl(redirectUrl) || '/');
+  const safeShareUrl = escapeAttr(sanitizeUrl(shareUrl));
+  const safeImageUrl = escapeAttr(sanitizeUrl(imageUrl));
+  const safeRedirectUrl = escapeAttr(sanitizeUrl(redirectUrl) || '/');
 
   const imageMetaTags = safeImageUrl
     ? `

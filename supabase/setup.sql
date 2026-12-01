@@ -22,6 +22,7 @@ create table if not exists public.wards (
   ward_name_or_number text not null,
   incharge_name text not null,
   incharge_designation text not null default 'Ward Officer',
+  incharge_photo_path text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -41,6 +42,7 @@ create table if not exists public.issues (
   ward_id uuid references public.wards(id) on delete set null,
   ward_name_or_number text,
   ward_incharge text,
+  ward_incharge_photo_path text,
   incharge_designation text,
   overdue_since timestamptz,
   accountability_share_count integer not null default 0 check (accountability_share_count >= 0),
@@ -119,12 +121,15 @@ alter table public.users alter column role set not null;
 alter table public.users add constraint users_role_check check (role in ('admin', 'citizen', 'worker'));
 create unique index if not exists users_clerk_user_id_idx on public.users(clerk_user_id);
 
+alter table public.wards add column if not exists incharge_photo_path text;
+
 alter table public.issues add column if not exists needs_review boolean not null default false;
 alter table public.issues add column if not exists report_count integer not null default 1;
 alter table public.issues add column if not exists priority_score real not null default 0;
 alter table public.issues add column if not exists ward_id uuid references public.wards(id) on delete set null;
 alter table public.issues add column if not exists ward_name_or_number text;
 alter table public.issues add column if not exists ward_incharge text;
+alter table public.issues add column if not exists ward_incharge_photo_path text;
 alter table public.issues add column if not exists incharge_designation text;
 alter table public.issues add column if not exists overdue_since timestamptz;
 alter table public.issues add column if not exists accountability_share_count integer not null default 0;

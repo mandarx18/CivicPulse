@@ -29,14 +29,27 @@ router.post('/issues/:id/share', shareTrackLimiter, asyncRoute(async (req, res) 
   if (!idParsed.success) throw new AppError(400, 'Invalid issue ID');
 
   const { platform } = shareInputSchema.parse(req.body);
-  const issue = unwrap(
-    await supabase
-      .from('issues')
-      .select('id, accountability_share_count')
-      .eq('id', idParsed.data)
-      .maybeSingle(),
-    'Could not load issue'
-  );
+  const issueLookup = await supabase
+    .from('issues')
+    .select('id, accountability_share_count')
+    .eq('id', idParsed.data)
+    .maybeSingle();
+
+  if (issueLookup.error?.code === '42703') {
+    const basicIssue = unwrap(
+      await supabase.from('issues').select('id').eq('id', idParsed.data).maybeSingle(),
+      'Could not load issue'
+    );
+    if (!basicIssue) throw new AppError(404, 'Issue not found');
+    return res.status(201).json({
+      id: basicIssue.id,
+      platform,
+      accountabilityShareCount: 1,
+      persisted: false,
+    });
+  }
+
+  const issue = unwrap(issueLookup, 'Could not load issue');
   if (!issue) throw new AppError(404, 'Issue not found');
 
   const nextCount = Math.max(0, Number(issue.accountability_share_count || 0)) + 1;
@@ -54,6 +67,7 @@ router.post('/issues/:id/share', shareTrackLimiter, asyncRoute(async (req, res) 
     id: updated.id,
     platform,
     accountabilityShareCount: updated.accountability_share_count,
+    persisted: true,
   });
 }));
 

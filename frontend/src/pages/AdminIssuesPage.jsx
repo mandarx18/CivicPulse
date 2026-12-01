@@ -23,6 +23,7 @@ import { ISSUE_CATEGORIES, SEVERITY_RUBRIC, STATE_MACHINE_STEPS } from '../featu
 import {
   deleteIssueWardInfo,
   fetchAdminIncidents,
+  fetchAdminWards,
   fetchAdminWorkers,
   patchAdminIncident,
   reviewIncidentEvidence,
@@ -62,6 +63,7 @@ export function AdminIssuesPage() {
   const isClerkMode = mode === 'clerk'
 
   const [incidents, setIncidents] = useState([])
+  const [savedWards, setSavedWards] = useState([])
   const [workerCount, setWorkerCount] = useState(0)
   const [dataSource, setDataSource] = useState('local-demo')
   const [loading, setLoading] = useState(true)
@@ -115,10 +117,12 @@ export function AdminIssuesPage() {
     Promise.all([
       fetchAdminIncidents({ getToken, isClerkMode }),
       fetchAdminWorkers({ getToken, isClerkMode }),
-    ]).then(([issueResult, workerResult]) => {
+      fetchAdminWards({ getToken, isClerkMode }).catch(() => ({ items: [] })),
+    ]).then(([issueResult, workerResult, wardResult]) => {
       if (!active) return
       applyIncidents(issueResult)
       setWorkerCount(workerResult.items.length)
+      setSavedWards(wardResult.items || [])
     })
     return () => {
       active = false
@@ -229,11 +233,12 @@ export function AdminIssuesPage() {
     }
   }
 
-  const handleSaveWardInfo = async ({ ward_name_or_number, ward_incharge, isEdit }) => {
+  const handleSaveWardInfo = async ({ ward_id, ward_name_or_number, ward_incharge, isEdit }) => {
     if (!selectedIncident) return
     setActionMessage('')
     await saveIssueWardInfo({
       incidentId: selectedIncident.id,
+      wardId: ward_id,
       wardNameOrNumber: ward_name_or_number,
       wardIncharge: ward_incharge,
       isEdit,
@@ -603,8 +608,11 @@ export function AdminIssuesPage() {
 
               <WardInfoSection
                 key={`${selectedIncident.id}:${selectedIncident.ward_name_or_number || ''}:${selectedIncident.ward_incharge || ''}`}
+                wardId={selectedIncident.ward_id}
                 wardNameOrNumber={selectedIncident.ward_name_or_number}
                 wardIncharge={selectedIncident.ward_incharge}
+                wardInchargePhotoUrl={selectedIncident.ward_incharge_photo_url}
+                savedWards={savedWards}
                 editable
                 onSave={handleSaveWardInfo}
                 onDelete={handleDeleteWardInfo}

@@ -42,14 +42,25 @@ async function generate(parts, responseSchema) {
 
 const imagePart = (file) => ({ inlineData: { mimeType: file.mimetype, data: file.buffer.toString('base64') } });
 
+const NON_CIVIC_REASON_PATTERN =
+  /\b(does not depict|do not depict|not depict any civic|no identifiable civic|does not show any civic|not a civic|no civic (infrastructure )?issue|unrelated to (public )?civic)\b/i;
+
+export function isValidCivicClassification(ai) {
+  if (!ai || typeof ai !== 'object') return false;
+  if (ai.isCivicIssue === false) return false;
+  if (NON_CIVIC_REASON_PATTERN.test(String(ai.reason || ''))) return false;
+  return true;
+}
+
 export function classifyImage(file, description = '') {
   return generate([
-    { text: `Classify this Indian civic issue photo. Description: ${description || 'none'}. Return a concise factual reason. If uncertain use other and low confidence.` },
+    { text: `Classify this Indian civic issue photo. Description: ${description || 'none'}. Set isCivicIssue to true ONLY if the photo clearly shows a real public civic or municipal infrastructure problem (pothole, road damage, garbage overflow, illegal dumping, waterlogging, broken streetlight, or sewage issue). Set isCivicIssue to false for indoor rooms, people, selfies, meetings, or anything that is not a civic infrastructure issue. Return a concise factual reason. If uncertain use other and low confidence.` },
     imagePart(file)
   ], {
     type: 'OBJECT',
-    required: ['category', 'severity', 'confidence', 'reason'],
+    required: ['isCivicIssue', 'category', 'severity', 'confidence', 'reason'],
     properties: {
+      isCivicIssue: { type: 'BOOLEAN' },
       category: { type: 'STRING', enum: categories },
       severity: { type: 'INTEGER', minimum: 1, maximum: 5 },
       confidence: { type: 'NUMBER', minimum: 0, maximum: 1 },

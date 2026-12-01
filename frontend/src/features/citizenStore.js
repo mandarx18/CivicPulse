@@ -469,6 +469,7 @@ export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
           image_preview_url: report.photoUrl,
           ward_name_or_number: issue.ward_name_or_number ?? null,
           ward_incharge: issue.ward_incharge ?? null,
+          ward_incharge_photo_url: issue.wardInchargePhotoUrl ?? null,
           isOverdue: typeof issue.isOverdue === 'boolean' ? issue.isOverdue : undefined,
           daysPending: typeof issue.daysPending === 'number' ? issue.daysPending : undefined,
           overdueSince: issue.overdueSince ?? issue.overdue_since ?? null,

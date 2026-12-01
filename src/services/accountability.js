@@ -14,7 +14,7 @@ export async function hydrateIssuesAccountability(issues) {
   if (wardIds.length > 0) {
     const { data, error } = await supabase
       .from('wards')
-      .select('id, ward_name_or_number, incharge_name, incharge_designation')
+      .select('*')
       .in('id', wardIds);
 
     if (!error && Array.isArray(data)) {
@@ -31,9 +31,19 @@ export async function hydrateIssuesAccountability(issues) {
       { ...issue, ward },
       { thresholdDays: config.ACCOUNTABILITY_THRESHOLD_DAYS }
     );
+    const inchargeName = ward?.incharge_name || issue.ward_incharge || '';
+    const hasCustomPhoto = Boolean(issue.ward_incharge_photo_path || ward?.incharge_photo_path);
+    const isSeededOfficial = inchargeName.trim().toLowerCase() === 'meera nair';
+    const version = encodeURIComponent(String(ward?.updated_at || issue.updated_at || '1'));
+    const wardInchargePhotoUrl =
+      hasCustomPhoto || isSeededOfficial
+        ? `/share/issue/${issue.id}/incharge-photo?v=${version}`
+        : null;
+
     return {
       ...issue,
       ...enriched,
+      wardInchargePhotoUrl,
     };
   });
 }

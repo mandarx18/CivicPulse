@@ -154,7 +154,7 @@ test('GET /share/issue/:id serves escaped OG/Twitter meta tags, redirects humans
     const botHtml = await botRes.text();
     assert.match(botHtml, /<meta property="og:title" content="[^"]*Ward 14 &lt;script&gt;alert\(1\)&lt;&#x2F;script&gt;"/);
     assert.match(botHtml, /<meta property="og:description" content="[^"]*Meera Nair/);
-    assert.match(botHtml, /<meta property="og:image" content="https:&#x2F;&#x2F;cdn\.example\.com&#x2F;signed&#x2F;test\.jpg"/);
+    assert.match(botHtml, /<meta property="og:image" content="https:\/\/cdn\.example\.com\/signed\/test\.jpg"/);
     assert.match(botHtml, /<meta name="twitter:card" content="summary_large_image"/);
     assert.doesNotMatch(botHtml, /http-equiv="refresh"/);
     assert.doesNotMatch(botHtml, /<script>/);
@@ -165,7 +165,7 @@ test('GET /share/issue/:id serves escaped OG/Twitter meta tags, redirects humans
     });
     assert.equal(browserRes.status, 200);
     const browserHtml = await browserRes.text();
-    assert.match(browserHtml, /<meta http-equiv="refresh" content="0;url=[^"]*&#x2F;issues&#x2F;11111111-1111-4111-8111-111111111111"/);
+    assert.match(browserHtml, /<meta http-equiv="refresh" content="0;url=http:\/\/127\.0\.0\.1:\d+\/issues\/11111111-1111-4111-8111-111111111111"/);
 
     // Image endpoint streams issue photo bytes
     const imgRes = await fetch(`${base}/share/issue/${issueId}/image`);

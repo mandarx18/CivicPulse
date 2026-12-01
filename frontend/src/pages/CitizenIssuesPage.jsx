@@ -460,6 +460,7 @@ export function CitizenIssuesPage() {
               <WardInfoSection
                 wardNameOrNumber={selectedIncident.ward_name_or_number}
                 wardIncharge={selectedIncident.ward_incharge}
+                wardInchargePhotoUrl={selectedIncident.ward_incharge_photo_url}
               />
 
               <AccountabilityShareSection

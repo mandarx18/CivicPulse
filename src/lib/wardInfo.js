@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const WARD_INFO_MAX_LENGTH = 100;
 
 export const wardInfoSchema = z.object({
+  ward_id: z.string().uuid().nullable().optional(),
   ward_name_or_number: z
     .string()
     .trim()

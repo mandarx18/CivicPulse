@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { asyncRoute, AppError } from '../lib/errors.js';
 import { distanceMeters, priorityScore } from '../lib/geo.js';
-import { classifyImage } from '../lib/gemini.js';
+import { classifyImage, isValidCivicClassification } from '../lib/gemini.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { optionalAuth, requireAuth, allowRoles } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
@@ -46,10 +46,12 @@ router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (
   if (!req.file) throw new AppError(400, 'Photo is required');
   const input = analyzeInput.parse(req.body);
   const ai = await classifyImage(req.file, input.description);
-  const candidates = await nearbyIssues(input.lat, input.lng, ai.category);
+  const isCivicIssue = isValidCivicClassification(ai);
+  const candidates = isCivicIssue ? await nearbyIssues(input.lat, input.lng, ai.category) : [];
   res.json({
     draft_id: randomUUID(), category: ai.category, severity_suggestion: ai.severity,
     confidence: ai.confidence, reason: ai.reason, ai_available: true,
+    is_civic_issue: isCivicIssue,
     candidates: candidates.map((item) => ({
       incident_id: item.id, category: item.category, distance_m: item.distance_m,
       reporter_count: item.report_count, status: item.status, description: item.ai_reason
@@ -65,6 +67,12 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
 
   const citizen = req.auth ? await syncUser(req.auth) : null;
   const ai = await classifyImage(req.file, input.description);
+  if (!isValidCivicClassification(ai)) {
+    throw new AppError(
+      422,
+      ai.reason || 'Photo does not depict a civic infrastructure issue. Capture a valid civic issue photo to submit.'
+    );
+  }
   if (input.category) ai.category = input.category;
   const photoPath = await uploadPhoto(req.file, 'before');
   const ticketToken = randomUUID();
