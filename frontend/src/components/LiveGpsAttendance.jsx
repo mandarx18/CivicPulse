@@ -428,7 +428,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
             <input
               id="manual-lat"
               type="number"
-              step="0.0001"
+              step="0.000001"
               min="-90"
               max="90"
               value={activeCoords.lat}
@@ -445,7 +445,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
             <input
               id="manual-lng"
               type="number"
-              step="0.0001"
+              step="0.000001"
               min="-180"
               max="180"
               value={activeCoords.lng}
