@@ -1,7 +1,6 @@
 import { apiRequest } from '../api/client'
 import { loadLocalIncidents, saveLocalIncidents } from './citizenStore'
 import { computePriorityBreakdown } from './priority'
-import { validateWardInfo } from './wardInfo'
 import { loadLocalWorkerTasks } from './workerStore'
 
 const WORKER_STORAGE_KEY = 'civicpulse_worker_tasks_v1'
@@ -74,15 +73,6 @@ function adaptApiIncident(issue) {
     assigned_worker: activeTask?.worker_id || null,
     assigned_worker_name: activeTask?.worker?.name || null,
     assigned_at: activeTask?.assigned_at || null,
-    ward_name_or_number: issue.ward_name_or_number ?? null,
-    ward_incharge: issue.ward_incharge ?? null,
-    isOverdue: typeof issue.isOverdue === 'boolean' ? issue.isOverdue : undefined,
-    daysPending: typeof issue.daysPending === 'number' ? issue.daysPending : undefined,
-    overdueSince: issue.overdueSince ?? issue.overdue_since ?? null,
-    accountabilityShareCount: Number(
-      issue.accountabilityShareCount ?? issue.accountability_share_count ?? 0
-    ),
-    accountability: issue.accountability ?? null,
   }
 }
 
@@ -158,22 +148,10 @@ export function loadMergedLocalAdminIncidents() {
       return {
         ...cItem,
         ...wMatch,
-        ward_name_or_number:
-          wMatch.ward_name_or_number !== undefined
-            ? wMatch.ward_name_or_number
-            : (cItem.ward_name_or_number ?? null),
-        ward_incharge:
-          wMatch.ward_incharge !== undefined
-            ? wMatch.ward_incharge
-            : (cItem.ward_incharge ?? null),
         image_preview_url: cItem.image_preview_url || wMatch.before_image_url || null,
       }
     }
-    return {
-      ...cItem,
-      ward_name_or_number: cItem.ward_name_or_number ?? null,
-      ward_incharge: cItem.ward_incharge ?? null,
-    }
+    return cItem
   })
 
   return sortAdminIncidents(merged)
@@ -399,79 +377,4 @@ export async function reviewIncidentEvidence({
   saveWorkerTasksRaw(loadLocalWorkerTasks().map(applyReview))
 
   return loadMergedLocalAdminIncidents().find((i) => i.id === incidentId)
-}
-
-function updateLocalWardInfo({ incidentId, wardNameOrNumber, wardIncharge, note, eventType }) {
-  const nowIso = new Date().toISOString()
-  const applyWard = (item) => {
-    if (item.id !== incidentId) return item
-    return {
-      ...item,
-      ward_name_or_number: wardNameOrNumber,
-      ward_incharge: wardIncharge,
-      updated_at: nowIso,
-      events: [
-        ...(item.events || []),
-        {
-          id: `aev-ward-${Date.now()}`,
-          event_type: eventType,
-          old_status: item.status,
-          new_status: item.status,
-          note,
-          created_at: nowIso,
-        },
-      ],
-    }
-  }
-
-  saveLocalIncidents(loadLocalIncidents().map(applyWard))
-  saveWorkerTasksRaw(loadLocalWorkerTasks().map(applyWard))
-  return loadMergedLocalAdminIncidents().find((i) => i.id === incidentId)
-}
-
-export async function saveIssueWardInfo({
-  incidentId,
-  wardNameOrNumber,
-  wardIncharge,
-  isEdit = false,
-  getToken,
-  isClerkMode,
-}) {
-  const { valid, errors, values } = validateWardInfo({ wardNameOrNumber, wardIncharge })
-  if (!valid) {
-    throw new Error(errors.ward_name_or_number || errors.ward_incharge || 'Invalid ward info.')
-  }
-
-  if (isClerkMode && typeof getToken === 'function' && !String(incidentId).startsWith('demo-')) {
-    return apiRequest(`/admin/issues/${incidentId}/ward-info`, {
-      method: isEdit ? 'PUT' : 'POST',
-      body: values,
-      getToken,
-    })
-  }
-
-  return updateLocalWardInfo({
-    incidentId,
-    wardNameOrNumber: values.ward_name_or_number,
-    wardIncharge: values.ward_incharge,
-    eventType: isEdit ? 'ward_info_updated' : 'ward_info_added',
-    note: `${isEdit ? 'Updated' : 'Added'} ward info: ${values.ward_name_or_number} (In-charge: ${values.ward_incharge}).`,
-  })
-}
-
-export async function deleteIssueWardInfo({ incidentId, getToken, isClerkMode }) {
-  if (isClerkMode && typeof getToken === 'function' && !String(incidentId).startsWith('demo-')) {
-    return apiRequest(`/admin/issues/${incidentId}/ward-info`, {
-      method: 'DELETE',
-      getToken,
-    })
-  }
-
-  return updateLocalWardInfo({
-    incidentId,
-    wardNameOrNumber: null,
-    wardIncharge: null,
-    eventType: 'ward_info_deleted',
-    note: 'Removed ward info assignment from issue.',
-  })
 }

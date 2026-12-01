@@ -7,7 +7,6 @@ import { classifyImage } from '../lib/gemini.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { optionalAuth, requireAuth, allowRoles } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
-import { hydrateIssueAccountability, hydrateIssuesAccountability } from '../services/accountability.js';
 import { syncUser } from '../services/users.js';
 import { config } from '../config.js';
 
@@ -114,32 +113,27 @@ async function latestSignedVerifications(verifications) {
 }
 
 router.get('/track/:token', asyncRoute(async (req, res) => {
-  const report = unwrap(await supabase.from('reports').select('id, created_at, issues(*, verifications(after_photo_path, verdict, reason, gps_distance_m, created_at))').eq('ticket_token', req.params.token).maybeSingle(), 'Could not load ticket');
+  const report = unwrap(await supabase.from('reports').select('id, created_at, issues(id, category, severity, status, updated_at, verifications(after_photo_path, verdict, reason, gps_distance_m, created_at))').eq('ticket_token', req.params.token).maybeSingle(), 'Could not load ticket');
   if (!report) throw new AppError(404, 'Ticket not found');
-  const hydratedIssue = report.issues ? await hydrateIssueAccountability(report.issues) : report.issues;
   res.json({
     ...report,
-    issues: hydratedIssue
-      ? { ...hydratedIssue, verifications: await latestSignedVerifications(hydratedIssue.verifications) }
-      : hydratedIssue
+    issues: report.issues
+      ? { ...report.issues, verifications: await latestSignedVerifications(report.issues.verifications) }
+      : report.issues
   });
 }));
 
 router.get('/mine', requireAuth, allowRoles('citizen'), asyncRoute(async (req, res) => {
   const user = await syncUser(req.auth);
-  const reports = unwrap(await supabase.from('reports').select('id, ticket_token, description, lat, lng, gps_accuracy, photo_path, created_at, issues(*, verifications(after_photo_path, verdict, reason, confidence, gps_distance_m, created_at))').eq('citizen_id', user.id).order('created_at', { ascending: false }), 'Could not load reports');
-  const hydratedIssues = await hydrateIssuesAccountability(reports.map((report) => report.issues));
-  res.json(await Promise.all(reports.map(async (report, index) => {
-    const hydratedIssue = hydratedIssues[index];
-    return {
-      ...report,
-      photoUrl: await signedPhotoUrl(report.photo_path),
-      photo_path: undefined,
-      issues: hydratedIssue
-        ? { ...hydratedIssue, verifications: await latestSignedVerifications(hydratedIssue.verifications) }
-        : hydratedIssue
-    };
-  })));
+  const reports = unwrap(await supabase.from('reports').select('id, ticket_token, description, lat, lng, gps_accuracy, photo_path, created_at, issues(id, category, severity, status, report_count, ai_reason, updated_at, verifications(after_photo_path, verdict, reason, confidence, gps_distance_m, created_at))').eq('citizen_id', user.id).order('created_at', { ascending: false }), 'Could not load reports');
+  res.json(await Promise.all(reports.map(async (report) => ({
+    ...report,
+    photoUrl: await signedPhotoUrl(report.photo_path),
+    photo_path: undefined,
+    issues: report.issues
+      ? { ...report.issues, verifications: await latestSignedVerifications(report.issues.verifications) }
+      : report.issues
+  }))));
 }));
 
 router.post('/:id/feedback', requireAuth, allowRoles('citizen'), asyncRoute(async (req, res) => {

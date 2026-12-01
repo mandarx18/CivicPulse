@@ -3,9 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "scripts": {
     "dev": "node scripts/dev.js",
     "dev:server": "node --watch src/server.js",
@@ -30,7 +28,7 @@
     "helmet": "^8.1.0",
     "jose": "^6.1.2",
     "multer": "^2.0.2",
-    "node-cron": "^4.6.0",
     "zod": "^4.1.13"
   }
 }
+

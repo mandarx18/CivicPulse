@@ -5,7 +5,6 @@ import { distanceMeters } from '../lib/geo.js';
 import { verifyResolution } from '../lib/gemini.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { upload } from '../middleware/upload.js';
-import { hydrateIssuesAccountability } from '../services/accountability.js';
 import { syncUser } from '../services/users.js';
 import { config } from '../config.js';
 import { randomUUID } from 'node:crypto';
@@ -15,12 +14,7 @@ const router = Router();
 router.get('/tasks', asyncRoute(async (req, res) => {
   const worker = await syncUser(req.auth);
   const tasks = unwrap(await supabase.from('tasks').select('*, issue:issues(*, reports(photo_path))').eq('worker_id', worker.id).in('status', ['assigned', 'in_progress']).order('assigned_at'), 'Could not load tasks');
-  const hydratedIssues = await hydrateIssuesAccountability(tasks.map((task) => task.issue));
-  const result = await Promise.all(tasks.map(async (task, index) => ({
-    ...task,
-    issue: hydratedIssues[index],
-    beforePhotoUrl: await signedPhotoUrl(task.issue.reports?.[0]?.photo_path)
-  })));
+  const result = await Promise.all(tasks.map(async (task) => ({ ...task, beforePhotoUrl: await signedPhotoUrl(task.issue.reports?.[0]?.photo_path) })));
   res.json(result);
 }));
 

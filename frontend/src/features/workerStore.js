@@ -244,8 +244,6 @@ function adaptApiTask(task) {
     reporter_count: issue.report_count || 1,
     description: issue.ai_reason || 'Assigned civic issue',
     before_image_url: task.beforePhotoUrl || null,
-    ward_name_or_number: issue.ward_name_or_number ?? null,
-    ward_incharge: issue.ward_incharge ?? null,
     created_at: issue.created_at || task.assigned_at,
     updated_at: issue.updated_at || task.assigned_at,
   }

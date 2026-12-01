@@ -17,15 +17,6 @@ create table if not exists public.users (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.wards (
-  id uuid primary key default gen_random_uuid(),
-  ward_name_or_number text not null,
-  incharge_name text not null,
-  incharge_designation text not null default 'Ward Officer',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
 create table if not exists public.issues (
   id uuid primary key default gen_random_uuid(),
   category public.issue_category not null,
@@ -38,12 +29,6 @@ create table if not exists public.issues (
   report_count integer not null default 1 check (report_count > 0),
   priority_score real not null default 0 check (priority_score between 0 and 100),
   status public.issue_status not null default 'new',
-  ward_id uuid references public.wards(id) on delete set null,
-  ward_name_or_number text,
-  ward_incharge text,
-  incharge_designation text,
-  overdue_since timestamptz,
-  accountability_share_count integer not null default 0 check (accountability_share_count >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -122,12 +107,6 @@ create unique index if not exists users_clerk_user_id_idx on public.users(clerk_
 alter table public.issues add column if not exists needs_review boolean not null default false;
 alter table public.issues add column if not exists report_count integer not null default 1;
 alter table public.issues add column if not exists priority_score real not null default 0;
-alter table public.issues add column if not exists ward_id uuid references public.wards(id) on delete set null;
-alter table public.issues add column if not exists ward_name_or_number text;
-alter table public.issues add column if not exists ward_incharge text;
-alter table public.issues add column if not exists incharge_designation text;
-alter table public.issues add column if not exists overdue_since timestamptz;
-alter table public.issues add column if not exists accountability_share_count integer not null default 0;
 alter table public.issues add column if not exists updated_at timestamptz not null default now();
 
 alter table public.reports add column if not exists citizen_id text references public.users(id) on delete set null;
@@ -187,14 +166,12 @@ $$;
 
 create index if not exists issues_queue_idx on public.issues(status, priority_score desc);
 create index if not exists issues_location_idx on public.issues(category, lat, lng);
-create index if not exists issues_overdue_idx on public.issues(status, created_at) where overdue_since is null;
 create index if not exists reports_issue_idx on public.reports(issue_id);
 create index if not exists reports_device_time_idx on public.reports(device_hash, created_at desc);
 create index if not exists reports_citizen_idx on public.reports(citizen_id, created_at desc);
 create index if not exists tasks_worker_idx on public.tasks(worker_id, status);
 create index if not exists history_issue_idx on public.status_history(issue_id, created_at desc);
 
-alter table public.wards enable row level security;
 alter table public.users enable row level security;
 alter table public.issues enable row level security;
 alter table public.reports enable row level security;

@@ -14,9 +14,7 @@ const schema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   SUPABASE_STORAGE_BUCKET: z.string().default('civicpulse-private'),
   GEMINI_API_KEY: z.string().min(1),
-  GEMINI_MODEL: z.string().default('gemini-flash-lite-latest'),
-  ACCOUNTABILITY_THRESHOLD_DAYS: z.coerce.number().int().min(1).default(2),
-  PUBLIC_BASE_URL: z.string().url().optional().or(z.literal('')).default('')
+  GEMINI_MODEL: z.string().default('gemini-flash-lite-latest')
 });
 
 const parsed = schema.safeParse(process.env);
