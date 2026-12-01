@@ -29,3 +29,20 @@ export const config = {
   isProduction: parsed.data.NODE_ENV === 'production'
 };
 
+export function isAllowedOrigin(origin) {
+  if (!origin || config.authorizedParties.includes(origin)) return true;
+  if (config.isProduction) return false;
+
+  try {
+    const { protocol, hostname } = new URL(origin);
+    if (!['http:', 'https:'].includes(protocol)) return false;
+    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') return true;
+    if (hostname.endsWith('.local')) return true;
+    if (/^10\./.test(hostname) || /^192\.168\./.test(hostname)) return true;
+    const match = hostname.match(/^172\.(\d{1,2})\./);
+    return Boolean(match && Number(match[1]) >= 16 && Number(match[1]) <= 31);
+  } catch {
+    return false;
+  }
+}
+

@@ -15,6 +15,8 @@ npm run dev
 - Vite frontend: `http://localhost:5173`
 - Express API: `http://localhost:5001/api`
 - Vite automatically proxies `/api` requests to Express.
+- Other devices on the same Wi-Fi can open `http://YOUR_COMPUTER_IP:5173`.
+- Allow Node.js through the host computer's firewall when prompted. Live camera and precise GPS require HTTPS in most mobile browsers; manual photo/location fallbacks remain available over LAN HTTP.
 
 ```bash
 npm install

@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { config } from '../config.js';
+import { config, isAllowedOrigin } from '../config.js';
 import { AppError } from '../lib/errors.js';
 import { getClerkUser, setClerkUserRole } from '../services/clerk.js';
 
@@ -16,7 +16,7 @@ async function authenticate(req, required) {
     const options = { issuer: config.CLERK_ISSUER, clockTolerance: 5 };
     if (config.CLERK_AUDIENCE) options.audience = config.CLERK_AUDIENCE;
     const { payload } = await jwtVerify(token, jwks, options);
-    if (payload.azp && !config.authorizedParties.includes(payload.azp)) throw new AppError(401, 'Unauthorized token origin');
+    if (payload.azp && !isAllowedOrigin(payload.azp)) throw new AppError(401, 'Unauthorized token origin');
     let clerkUser = await getClerkUser(payload.sub);
     let metadata = clerkUser.public_metadata ?? {};
     let role = metadata.role;

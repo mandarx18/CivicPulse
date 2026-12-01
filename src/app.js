@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rateLimit } from 'express-rate-limit';
 import { ZodError } from 'zod';
-import { config } from './config.js';
+import { config, isAllowedOrigin } from './config.js';
 import { AppError } from './lib/errors.js';
 import { requireAuth, allowRoles } from './middleware/auth.js';
 import reportsRouter from './routes/reports.js';
@@ -21,7 +21,7 @@ app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || config.authorizedParties.includes(origin)) return callback(null, true);
+    if (isAllowedOrigin(origin)) return callback(null, true);
     return callback(new AppError(403, 'Origin not allowed'));
   },
   credentials: true
