@@ -12,6 +12,8 @@ import {
   Users,
 } from 'lucide-react'
 import { CitizenDashboardLayout } from '../components/CitizenDashboardLayout'
+import { AccountabilityShareSection } from '../components/AccountabilityShareSection'
+import { WardInfoSection } from '../components/WardInfoSection'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, STATE_MACHINE_STEPS } from '../features/priority'
 import {
@@ -76,7 +78,10 @@ export function CitizenIssuesPage() {
       setIncidents(res.items)
       setDataSource(res.source)
       setSelectedId((prev) => {
-        if (routeIssueId && res.items.some((i) => i.id === routeIssueId)) return routeIssueId
+        const routeMatch = routeIssueId
+          ? res.items.find((i) => i.id === routeIssueId || i.incident_id === routeIssueId)
+          : null
+        if (routeMatch) return routeMatch.id
         if (prev && res.items.some((i) => i.id === prev)) return prev
         return res.items[0]?.id || null
       })
@@ -349,6 +354,12 @@ export function CitizenIssuesPage() {
                       </span>
                     </div>
                   </div>
+                  {(item.ward_name_or_number || item.ward_incharge) && (
+                    <p className="mt-2 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700">
+                      Ward: <strong className="text-navy-900">{item.ward_name_or_number}</strong>
+                      {item.ward_incharge ? ` · In-charge: ${item.ward_incharge}` : ''}
+                    </p>
+                  )}
                 </button>
               )
             })}
@@ -445,6 +456,18 @@ export function CitizenIssuesPage() {
                   </p>
                 </div>
               </div>
+
+              <WardInfoSection
+                wardNameOrNumber={selectedIncident.ward_name_or_number}
+                wardIncharge={selectedIncident.ward_incharge}
+              />
+
+              <AccountabilityShareSection
+                key={selectedIncident.id}
+                incident={selectedIncident}
+                getToken={getToken}
+                isClerkMode={isClerkMode}
+              />
 
               {selectedIncident.image_preview_url && (
                 <div className="mt-5">

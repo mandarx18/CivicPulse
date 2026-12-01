@@ -15,14 +15,18 @@ import {
   Users,
 } from 'lucide-react'
 import { AdminDashboardLayout } from '../components/AdminDashboardLayout'
+import { AccountabilityShareSection } from '../components/AccountabilityShareSection'
 import { CivicTileLayer, MapViewportSync } from '../components/CivicMapLayers'
+import { WardInfoSection } from '../components/WardInfoSection'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC, STATE_MACHINE_STEPS } from '../features/priority'
 import {
+  deleteIssueWardInfo,
   fetchAdminIncidents,
   fetchAdminWorkers,
   patchAdminIncident,
   reviewIncidentEvidence,
+  saveIssueWardInfo,
 } from '../features/adminStore'
 
 const ALL_CATEGORIES = [
@@ -223,6 +227,37 @@ export function AdminIssuesPage() {
     } finally {
       setReviewing(false)
     }
+  }
+
+  const handleSaveWardInfo = async ({ ward_name_or_number, ward_incharge, isEdit }) => {
+    if (!selectedIncident) return
+    setActionMessage('')
+    await saveIssueWardInfo({
+      incidentId: selectedIncident.id,
+      wardNameOrNumber: ward_name_or_number,
+      wardIncharge: ward_incharge,
+      isEdit,
+      getToken,
+      isClerkMode,
+    })
+    const refreshed = await fetchAdminIncidents({ getToken, isClerkMode })
+    applyIncidents(refreshed, selectedIncident.id)
+    setActionMessage(
+      `${isEdit ? 'Updated' : 'Saved'} ward info for ${selectedIncident.tracking_code}.`
+    )
+  }
+
+  const handleDeleteWardInfo = async () => {
+    if (!selectedIncident) return
+    setActionMessage('')
+    await deleteIssueWardInfo({
+      incidentId: selectedIncident.id,
+      getToken,
+      isClerkMode,
+    })
+    const refreshed = await fetchAdminIncidents({ getToken, isClerkMode })
+    applyIncidents(refreshed, selectedIncident.id)
+    setActionMessage(`Removed ward info for ${selectedIncident.tracking_code}.`)
   }
 
   return (
@@ -469,6 +504,12 @@ export function AdminIssuesPage() {
                         : 'Unassigned — needs crew'}
                     </span>
                   </div>
+                  {(item.ward_name_or_number || item.ward_incharge) && (
+                    <p className="mt-2 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700">
+                      Ward: <strong className="text-navy-900">{item.ward_name_or_number}</strong>
+                      {item.ward_incharge ? ` · In-charge: ${item.ward_incharge}` : ''}
+                    </p>
+                  )}
                 </button>
               )
             })}
@@ -559,6 +600,22 @@ export function AdminIssuesPage() {
                   </p>
                 </div>
               </div>
+
+              <WardInfoSection
+                key={`${selectedIncident.id}:${selectedIncident.ward_name_or_number || ''}:${selectedIncident.ward_incharge || ''}`}
+                wardNameOrNumber={selectedIncident.ward_name_or_number}
+                wardIncharge={selectedIncident.ward_incharge}
+                editable
+                onSave={handleSaveWardInfo}
+                onDelete={handleDeleteWardInfo}
+              />
+
+              <AccountabilityShareSection
+                key={`acc-${selectedIncident.id}:${selectedIncident.ward_name_or_number || ''}:${selectedIncident.ward_incharge || ''}`}
+                incident={selectedIncident}
+                getToken={getToken}
+                isClerkMode={isClerkMode}
+              />
 
               {selectedIncident.image_preview_url && (
                 <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
