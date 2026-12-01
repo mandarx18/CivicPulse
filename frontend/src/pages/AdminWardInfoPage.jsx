@@ -249,28 +249,26 @@ export function AdminWardInfoPage() {
       workerCount={workerCount}
       wardCount={wards.length}
     >
-      <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+      <div className="mb-6 flex flex-col justify-between gap-4 border-b-2 border-[#0E1116] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-civic-blue">
+          <span className="cp-live">
+            <i />
             Admin Dashboard · Page 3
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
-            Ward Info &amp; In-charge Directory
+          </span>
+          <h1 className="mt-3 text-3xl font-black tracking-tight text-[#0E1116] sm:text-4xl">
+            Ward Info &amp; <span className="cp-hl">In-charge Directory</span>.
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3A4352]">
             Register and maintain each municipal ward name or number along with its designated Ward
             In-charge.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-slate-600">
+          <span className="rounded-xl border-2 border-[#0E1116] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#0E1116] shadow-[3px_3px_0_#0E1116]">
             Source: {dataSource === 'api' ? 'Live Node API' : 'Local Store'}
           </span>
-          <Link
-            to="/admin"
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50"
-          >
+          <Link to="/admin" className="cp-btn g sm shrink-0">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to All Citizen Issues
           </Link>

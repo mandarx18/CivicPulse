@@ -6,7 +6,7 @@ import { isClerkConfigured, useCivicAuth } from '../auth/authContext'
 import { loadLocalIncidents } from '../features/citizenStore'
 import '../styles/citizen-landing.css'
 
-function CitizenLogoMark() {
+export function CivicLogoMark() {
   return (
     <span className="cp-logo">
       <i>
@@ -41,7 +41,7 @@ export function CitizenDashboardLayout({ children, issueCountOverride = null }) 
         <div className="mx-auto flex max-w-[1220px] items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link to="/" aria-label="CivicPulse AI home" className="min-w-0 shrink">
-              <CitizenLogoMark />
+              <CivicLogoMark />
             </Link>
             <span className="hidden items-center gap-1.5 rounded-md border border-[#0E1116] bg-[#FFD60A] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0E1116] md:inline-flex">
               Citizen Portal

@@ -368,3 +368,116 @@
     font-size: 12.5px;
   }
 }
+
+/* Harmonize Worker, Admin & Auth portals with Citizen Portal Neo-Brutalist ink + yellow theme */
+.cp-citizen.cp-portal {
+  --color-navy-950: #0e1116;
+  --color-navy-900: #0e1116;
+  --color-navy-800: #171c24;
+  --color-navy-700: #3a4352;
+  --color-civic-blue: #0e1116;
+  --color-civic-orange: #f97316;
+  --color-civic-green: #15a34a;
+}
+
+.cp-citizen.cp-portal main h1,
+.cp-citizen.cp-portal main h2,
+.cp-citizen.cp-portal main h3 {
+  color: var(--ink);
+}
+
+.cp-citizen.cp-portal main .bg-navy-900 :where(h1, h2, h3) {
+  color: #ffffff;
+}
+
+.cp-citizen.cp-portal main .border-b.border-slate-200 {
+  border-bottom: 2px solid var(--ink);
+}
+
+/* KPI strips match Citizen Portal high-contrast bordered cards */
+.cp-citizen.cp-portal main dl.grid > div {
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+/* Main cards & panels */
+.cp-citizen.cp-portal main section.rounded-2xl,
+.cp-citizen.cp-portal main form .rounded-2xl.border,
+.cp-citizen.cp-portal main div.rounded-2xl.border,
+.cp-citizen.cp-portal main a.rounded-2xl.border,
+.cp-citizen.cp-portal main article.rounded-2xl.border,
+.cp-citizen.cp-portal main button.rounded-2xl.border {
+  border-width: 2px;
+  border-color: var(--ink);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.cp-citizen.cp-portal main .bg-navy-900.rounded-2xl {
+  background-color: var(--ink);
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--hv);
+}
+
+/* Filter pill strips & primary action CTAs use Citizen Signal Yellow + Ink border */
+.cp-citizen.cp-portal main [role='group'] > button {
+  border-radius: 9999px;
+  border-width: 2px;
+  font-family: var(--m);
+}
+
+.cp-citizen.cp-portal main [role='group'] > button[aria-pressed='true'] {
+  background-color: var(--hv);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.cp-citizen.cp-portal main [role='group'] > button[aria-pressed='false']:hover {
+  border-color: var(--ink);
+  background-color: var(--hv2);
+  color: var(--ink);
+}
+
+.cp-citizen.cp-portal main button.bg-navy-900,
+.cp-citizen.cp-portal main a.bg-navy-900 {
+  background-color: var(--hv);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
+}
+
+.cp-citizen.cp-portal main button.bg-navy-900:hover:not(:disabled),
+.cp-citizen.cp-portal main a.bg-navy-900:hover {
+  background-color: #ffe033;
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.cp-citizen.cp-portal main input,
+.cp-citizen.cp-portal main select,
+.cp-citizen.cp-portal main textarea {
+  border-width: 2px;
+  border-color: var(--line);
+}
+
+.cp-citizen.cp-portal main input:focus,
+.cp-citizen.cp-portal main select:focus,
+.cp-citizen.cp-portal main textarea:focus {
+  border-color: var(--ink);
+  outline: none;
+}
+
+@media (max-width: 680px) {
+  .cp-citizen.cp-portal main section.rounded-2xl,
+  .cp-citizen.cp-portal main form .rounded-2xl.border,
+  .cp-citizen.cp-portal main div.rounded-2xl.border,
+  .cp-citizen.cp-portal main a.rounded-2xl.border,
+  .cp-citizen.cp-portal main article.rounded-2xl.border,
+  .cp-citizen.cp-portal main button.rounded-2xl.border {
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+}

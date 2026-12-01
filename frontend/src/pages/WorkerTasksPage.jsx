@@ -78,42 +78,57 @@ export function WorkerTasksPage() {
 
   return (
     <WorkerDashboardLayout taskCount={tasks.length}>
-      <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+      <div className="mb-6 flex flex-col justify-between gap-3 border-b-2 border-[#0E1116] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-civic-blue">
-            Field Worker Dashboard · Assigned Tasks
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
-            Admin-Assigned Civic Issues
+          <span className="cp-live">
+            <i />
+            Field Worker Portal · Assigned Tasks
+          </span>
+          <h1 className="mt-3 text-3xl font-black tracking-tight text-[#0E1116] sm:text-4xl">
+            Admin-Assigned <span className="cp-hl">Civic Issues</span>.
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3A4352]">
             Ranked by urgency (40:30:30 priority &amp; hazard overrides). Select any issue to inspect
             its exact location, urgency breakdown, and submit live camera + GPS proof.
           </p>
         </div>
 
-        <span className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-slate-600">
+        <span className="inline-flex items-center rounded-xl border-2 border-[#0E1116] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#0E1116] shadow-[3px_3px_0_#0E1116]">
           Source: {dataSource === 'api' ? 'Live Node API' : 'Local Demo Queue'}
         </span>
       </div>
 
-      {/* Computed KPI Strip */}
+      {/* Computed KPI Strip matching Citizen Portal */}
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <dt className="text-xs font-semibold text-slate-500">Assigned to You</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-navy-900">{kpis.total}</dd>
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-white p-4">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#566070]">
+            Assigned to You
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0E1116]">
+            {kpis.total}
+          </dd>
         </div>
-        <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
-          <dt className="text-xs font-semibold text-sky-900">Action Needed</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-civic-blue">{kpis.actionable}</dd>
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#0E1116] p-4 text-white shadow-[4px_4px_0_#FFD60A]">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#AEB8C6]">
+            Action Needed
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#FFD60A]">
+            {kpis.actionable}
+          </dd>
         </div>
-        <div className="rounded-xl border border-red-200 bg-red-50/70 p-4">
-          <dt className="text-xs font-semibold text-red-900">Critical Urgency</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-red-700">{kpis.critical}</dd>
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#FEF2F2] p-4">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#991B1B]">
+            Critical Urgency
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#E5392F]">
+            {kpis.critical}
+          </dd>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-          <dt className="text-xs font-semibold text-amber-900">Verification Pending</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-amber-800">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#FFF4B0] p-4">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0E1116]">
+            Verification Pending
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0E1116]">
             {kpis.pendingVerify}
           </dd>
         </div>

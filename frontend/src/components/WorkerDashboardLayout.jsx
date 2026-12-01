@@ -1,25 +1,26 @@
-import { Link } from 'react-router-dom'
-import { ArrowLeft, HardHat, Home, LogIn, LogOut, UserPlus } from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
+import { ArrowLeft, ClipboardList, HardHat, Home, LogIn, LogOut, UserPlus } from 'lucide-react'
 import { UserButton } from '@clerk/react'
-import { BrandMark } from './BrandMark'
+import { CivicLogoMark } from './CitizenDashboardLayout'
 import { isClerkConfigured, useCivicAuth } from '../auth/authContext'
+import '../styles/citizen-landing.css'
 
 export function WorkerDashboardLayout({ children, showBackToQueue = false, taskCount = null }) {
   const { isLoaded, isSignedIn, displayName, role, signOut } = useCivicAuth()
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-[env(safe-area-inset-bottom)] text-slate-950">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link to="/" aria-label="CivicPulse AI home" className="shrink-0">
-              <BrandMark />
+    <div className="cp-citizen cp-portal pb-[env(safe-area-inset-bottom)]">
+      <header className="cp-cnav">
+        <div className="mx-auto flex max-w-[1220px] items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Link to="/" aria-label="CivicPulse AI home" className="min-w-0 shrink">
+              <CivicLogoMark />
             </Link>
-            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 md:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-md border border-[#0E1116] bg-[#FFD60A] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0E1116] md:inline-flex">
               <HardHat className="h-3.5 w-3.5" aria-hidden="true" />
               Field Worker Portal
               {taskCount !== null && (
-                <span className="ml-1 rounded-full bg-navy-900 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                <span className="ml-1 rounded-full border border-[#0E1116] bg-[#0E1116] px-1.5 py-0.5 font-mono text-[10px] text-[#FFD60A]">
                   {taskCount}
                 </span>
               )}
@@ -28,28 +29,21 @@ export function WorkerDashboardLayout({ children, showBackToQueue = false, taskC
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {showBackToQueue && (
-              <Link
-                to="/worker"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-navy-900 bg-white px-2.5 py-1.5 text-xs font-bold text-navy-900 hover:bg-slate-50 sm:px-3"
-              >
+              <Link to="/worker" className="cp-btn g sm">
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Queue</span>
               </Link>
             )}
 
-            <Link
-              to="/"
-              aria-label="Landing page"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:px-3"
-            >
+            <Link to="/" aria-label="Landing page" className="cp-btn g sm">
               <Home className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Landing</span>
             </Link>
 
             {isLoaded && isSignedIn ? (
               <>
-                <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-navy-900 md:inline-flex">
-                  <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+                <span className="hidden items-center gap-1.5 rounded-full border-[1.5px] border-[#0E1116] bg-[#E6F7EC] px-3 py-1 font-mono text-[11.5px] font-semibold text-[#0F7A38] md:inline-flex">
+                  <span className="h-2 w-2 rounded-full bg-[#15A34A]" aria-hidden="true" />
                   {displayName} ({role})
                 </span>
                 {isClerkConfigured ? (
@@ -59,7 +53,7 @@ export function WorkerDashboardLayout({ children, showBackToQueue = false, taskC
                     type="button"
                     onClick={signOut}
                     aria-label="Sign out"
-                    className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 sm:px-3"
+                    className="cp-btn g sm"
                   >
                     <LogOut className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Sign Out</span>
@@ -68,17 +62,11 @@ export function WorkerDashboardLayout({ children, showBackToQueue = false, taskC
               </>
             ) : (
               <>
-                <Link
-                  to="/sign-in?role=worker"
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-900 hover:bg-slate-50 sm:px-3"
-                >
+                <Link to="/sign-in?role=worker" className="cp-btn g sm">
                   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Log In</span>
                 </Link>
-                <Link
-                  to="/sign-up"
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-navy-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-navy-800 sm:px-3"
-                >
+                <Link to="/sign-up" className="cp-btn p sm">
                   <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Sign Up</span>
                 </Link>
@@ -86,9 +74,29 @@ export function WorkerDashboardLayout({ children, showBackToQueue = false, taskC
             )}
           </div>
         </div>
+
+        <div className="cp-tabbar">
+          <nav
+            aria-label="Field worker pages"
+            className="mx-auto flex max-w-[1220px] items-center gap-2 px-3 py-2 sm:px-6 sm:py-2.5"
+          >
+            <NavLink
+              to="/worker"
+              className={({ isActive }) => `cp-tab ${isActive ? 'is-active' : ''}`}
+            >
+              <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Assigned Issue Queue &amp; Field Proof</span>
+              {taskCount !== null && (
+                <span className="shrink-0 rounded-full border border-[#0E1116] bg-[#0E1116] px-2 py-0.5 font-mono text-[11px] font-bold text-[#FFD60A]">
+                  {taskCount}
+                </span>
+              )}
+            </NavLink>
+          </nav>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">{children}</main>
+      <main className="mx-auto max-w-[1220px] px-3 py-4 sm:px-6 sm:py-8">{children}</main>
     </div>
   )
 }

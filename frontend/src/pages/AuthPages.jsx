@@ -2,21 +2,19 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { SignIn, SignUp } from '@clerk/react'
 import { ArrowLeft, Info, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
-import { BrandMark } from '../components/BrandMark'
+import { CivicLogoMark } from '../components/CitizenDashboardLayout'
 import { isClerkConfigured, useCivicAuth } from '../auth/authContext'
+import '../styles/citizen-landing.css'
 
 function AuthShell({ title, subtitle, alternateText, alternateLabel, alternateTo, children }) {
   return (
-    <div className="civic-grid-bg flex min-h-screen flex-col bg-slate-50 pb-[env(safe-area-inset-bottom)]">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5">
+    <div className="cp-citizen cp-portal flex min-h-screen flex-col pb-[env(safe-area-inset-bottom)]">
+      <header className="cp-cnav">
+        <div className="mx-auto flex max-w-[1220px] items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
           <Link to="/" aria-label="Return to CivicPulse AI landing page" className="min-w-0 shrink">
-            <BrandMark />
+            <CivicLogoMark />
           </Link>
-          <Link
-            to="/"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900 transition-colors hover:bg-slate-50 sm:gap-2 sm:px-3.5 sm:text-sm"
-          >
+          <Link to="/" className="cp-btn g sm shrink-0">
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="sm:hidden">Home</span>
             <span className="hidden sm:inline">Back to Home</span>
@@ -26,10 +24,10 @@ function AuthShell({ title, subtitle, alternateText, alternateLabel, alternateTo
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
         <div className="mb-6 text-center">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
+          <h1 className="text-2xl font-black tracking-tight text-[#0E1116] sm:text-3xl">
             {title}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>
+          <p className="mt-1.5 text-sm text-[#3A4352]">{subtitle}</p>
         </div>
 
         {children}
