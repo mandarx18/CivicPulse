@@ -16,3 +16,5 @@ The two grouped labels are intentional because the supplied images treat those v
 Run `node scripts/build-evaluation-manifest.js` after changing the dataset to regenerate `manifest.json`.
 
 Run `npm run evaluation:gemini` to evaluate any images that do not already have a saved result. Results are checkpointed after every image in `results.json`, and aggregate metrics are written to `summary.json`.
+
+Run `npm run evaluation:baseline` to compare Gemini against a non-AI majority-class baseline on the same manifest.
