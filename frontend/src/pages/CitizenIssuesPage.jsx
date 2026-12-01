@@ -169,77 +169,77 @@ export function CitizenIssuesPage() {
   return (
     <CitizenDashboardLayout issueCountOverride={incidents.length}>
       {/* Hero-style Page Header */}
-      <div className="mb-7 flex flex-col justify-between gap-4 border-b-2 border-[#0E1116] pb-6 sm:flex-row sm:items-end">
-        <div>
+      <div className="mb-5 flex flex-col justify-between gap-4 border-b-2 border-[#0E1116] pb-5 sm:mb-7 sm:flex-row sm:items-end sm:pb-6">
+        <div className="min-w-0">
           <span className="cp-live">
             <i />
             Citizen Portal · Page 2
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-[#0E1116] sm:text-4xl">
+          <h1 className="mt-3 text-[26px] font-black leading-[1.1] tracking-tight text-[#0E1116] sm:mt-4 sm:text-4xl">
             Reported Issue Status &amp; <span className="cp-hl">live timeline</span>.
           </h1>
-          <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#3A4352]">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3A4352] sm:mt-2.5 sm:text-[15px]">
             Track live workflow states, unique grouped reporter counts, resolution evidence, and
             post-closure verification.
           </p>
         </div>
 
-        <Link to="/report" className="cp-btn p sm shrink-0">
+        <Link to="/report" className="cp-btn p sm w-full shrink-0 sm:w-auto">
           <Camera className="h-4 w-4" aria-hidden="true" />
           New Live Camera Report
         </Link>
       </div>
 
       {/* Computed KPI Strip */}
-      <dl className="mb-7 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-        <div className="rounded-2xl border-2 border-[#0E1116] bg-white p-4 shadow-[4px_4px_0_#0E1116]">
-          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#566070]">
+      <dl className="mb-5 grid grid-cols-2 gap-2.5 sm:mb-7 sm:grid-cols-4 sm:gap-3.5">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-white p-3 shadow-[4px_4px_0_#0E1116] sm:p-4">
+          <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#566070] sm:text-[11px]">
             Tracked Issues
           </dt>
-          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0E1116]">
+          <dd className="mt-1 font-display text-2xl font-black tabular-nums text-[#0E1116] sm:mt-1.5 sm:text-3xl">
             {kpis.total}
           </dd>
         </div>
-        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#0E1116] p-4 text-white shadow-[4px_4px_0_#FFD60A]">
-          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#AEB8C6]">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#0E1116] p-3 text-white shadow-[4px_4px_0_#FFD60A] sm:p-4">
+          <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#AEB8C6] sm:text-[11px]">
             Active in Queue
           </dt>
-          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#FFD60A]">
+          <dd className="mt-1 font-display text-2xl font-black tabular-nums text-[#FFD60A] sm:mt-1.5 sm:text-3xl">
             {kpis.active}
           </dd>
         </div>
-        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#FFF4B0] p-4 shadow-[4px_4px_0_#0E1116]">
-          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0E1116]">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#FFF4B0] p-3 shadow-[4px_4px_0_#0E1116] sm:p-4">
+          <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0E1116] sm:text-[11px]">
             Verification Pending
           </dt>
-          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0E1116]">
+          <dd className="mt-1 font-display text-2xl font-black tabular-nums text-[#0E1116] sm:mt-1.5 sm:text-3xl">
             {kpis.pendingVerify}
           </dd>
         </div>
-        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#E6F7EC] p-4 shadow-[4px_4px_0_#0E1116]">
-          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0F7A38]">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#E6F7EC] p-3 shadow-[4px_4px_0_#0E1116] sm:p-4">
+          <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0F7A38] sm:text-[11px]">
             Resolved
           </dt>
-          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0F7A38]">
+          <dd className="mt-1 font-display text-2xl font-black tabular-nums text-[#0F7A38] sm:mt-1.5 sm:text-3xl">
             {kpis.resolved}
           </dd>
         </div>
       </dl>
 
       {/* Filters & Search */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div
-          className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="flex flex-wrap gap-1.5 sm:gap-2"
           role="group"
           aria-label="Filter issues by status"
         >
-          {['All', ...STATE_MACHINE_STEPS].map((status) => (
+          {['All', ...STATE_MACHINE_STEPS, 'Reopened'].map((status) => (
             <button
               key={status}
               type="button"
               aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`min-h-[40px] shrink-0 cursor-pointer rounded-full border-2 px-3.5 py-1.5 font-mono text-[11.5px] font-semibold transition-all ${
+              className={`min-h-[40px] cursor-pointer rounded-full border-2 px-3 py-1.5 font-mono text-[11px] font-semibold transition-all sm:px-3.5 sm:text-[11.5px] ${
                 statusFilter === status
                   ? 'border-[#0E1116] bg-[#FFD60A] text-[#0E1116] shadow-[3px_3px_0_#0E1116]'
                   : 'border-[#D9DFE7] bg-white text-[#566070] hover:border-[#0E1116] hover:bg-[#FFF4B0] hover:text-[#0E1116]'
@@ -287,9 +287,9 @@ export function CitizenIssuesPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
           {/* Left list: Issue Status Cards */}
-          <div ref={listTopRef} className="scroll-mt-36 space-y-3.5 lg:col-span-5">
+          <div ref={listTopRef} className="min-w-0 scroll-mt-36 space-y-3.5 lg:col-span-5">
             {filteredIncidents.map((item) => {
               const isSelected = selectedIncident?.id === item.id
               const stepIdx = Math.max(0, STATE_MACHINE_STEPS.indexOf(item.status))
@@ -305,10 +305,10 @@ export function CitizenIssuesPage() {
                   }`}
                 >
                   {isSelected && <div className="cp-hazard-bar" aria-hidden="true" />}
-                  <div className="p-4">
+                  <div className="p-3.5 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-md border border-[#0E1116] bg-[#F2F4F7] px-2 py-0.5 font-mono text-xs font-bold text-[#0E1116]">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="break-all rounded-md border border-[#0E1116] bg-[#F2F4F7] px-2 py-0.5 font-mono text-xs font-bold text-[#0E1116]">
                           {item.tracking_code}
                         </span>
                         {item.is_demo && (
@@ -329,7 +329,7 @@ export function CitizenIssuesPage() {
                     <h2 className="mt-2.5 font-display text-[17px] font-extrabold text-[#0E1116]">
                       {getCategoryLabel(item.category)}
                     </h2>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#566070]">
+                    <p className="mt-1 line-clamp-2 break-words text-xs leading-relaxed text-[#566070]">
                       {item.description}
                     </p>
 
@@ -384,7 +384,7 @@ export function CitizenIssuesPage() {
             <section
               ref={detailRef}
               aria-labelledby="detail-heading"
-              className="cp-card raised scroll-mt-36 lg:col-span-7"
+              className="cp-card raised min-w-0 scroll-mt-36 lg:col-span-7"
             >
               <div className="cp-hazard-bar" aria-hidden="true" />
               <div className="p-4 sm:p-6">
@@ -394,7 +394,7 @@ export function CitizenIssuesPage() {
                     onClick={() =>
                       listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                     }
-                    className="cp-btn g sm"
+                    className="cp-btn g sm w-full sm:w-auto"
                   >
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                     Back to Issue List
@@ -402,9 +402,9 @@ export function CitizenIssuesPage() {
                 </div>
 
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#D9DFE7] pb-4">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md border border-[#0E1116] bg-[#0E1116] px-2.5 py-0.5 font-mono text-xs font-bold text-[#FFD60A]">
+                      <span className="break-all rounded-md border border-[#0E1116] bg-[#0E1116] px-2.5 py-0.5 font-mono text-xs font-bold text-[#FFD60A]">
                         {selectedIncident.tracking_code}
                       </span>
                       {selectedIncident.is_demo && (
@@ -415,7 +415,7 @@ export function CitizenIssuesPage() {
                     </div>
                     <h2
                       id="detail-heading"
-                      className="mt-2 font-display text-2xl font-black text-[#0E1116]"
+                      className="mt-2 font-display text-xl font-black text-[#0E1116] sm:text-2xl"
                     >
                       {getCategoryLabel(selectedIncident.category)}
                     </h2>
@@ -430,7 +430,7 @@ export function CitizenIssuesPage() {
                   </span>
                 </div>
 
-                <p className="mt-4 text-[14.5px] leading-relaxed text-[#3A4352]">
+                <p className="mt-4 break-words text-[14.5px] leading-relaxed text-[#3A4352]">
                   {selectedIncident.description}
                 </p>
 
@@ -595,7 +595,7 @@ export function CitizenIssuesPage() {
                               {formatTimestamp(ev.created_at)}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs text-[#566070]">{ev.note}</p>
+                          <p className="mt-0.5 break-words text-xs text-[#566070]">{ev.note}</p>
                         </li>
                       )
                     })}
@@ -637,12 +637,12 @@ export function CitizenIssuesPage() {
                           placeholder="Optional comment on the completed repair..."
                           className="min-h-[44px] w-full rounded-xl border-2 border-[#D9DFE7] bg-[#FAFBFC] px-3.5 py-2 text-xs text-[#0E1116] focus:border-[#0E1116] focus:bg-white focus:outline-none"
                         />
-                        <div className="flex flex-wrap gap-2.5">
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
                           <button
                             type="button"
                             disabled={feedbackSaving}
                             onClick={() => handleFeedback(true)}
-                            className="cp-btn sm border-[#0E1116] bg-[#15A34A] text-white shadow-[3px_3px_0_#0E1116] hover:bg-[#0F7A38]"
+                            className="cp-btn sm w-full border-[#0E1116] bg-[#15A34A] text-white shadow-[3px_3px_0_#0E1116] hover:bg-[#0F7A38] sm:w-auto"
                           >
                             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             Confirm Fixed
@@ -651,7 +651,7 @@ export function CitizenIssuesPage() {
                             type="button"
                             disabled={feedbackSaving}
                             onClick={() => handleFeedback(false)}
-                            className="cp-btn g sm"
+                            className="cp-btn g sm w-full sm:w-auto"
                           >
                             Request Review
                           </button>

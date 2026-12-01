@@ -19,6 +19,7 @@
   --m: 'IBM Plex Mono', ui-monospace, monospace;
 
   min-height: 100vh;
+  overflow-x: clip;
   background-color: var(--bg);
   background-image:
     linear-gradient(#e3e8ee 1px, transparent 1px),
@@ -26,6 +27,11 @@
   background-size: 48px 48px;
   color: var(--text);
   font-family: var(--b);
+}
+
+.cp-citizen .cp-child-surface {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cp-citizen h1,
@@ -236,6 +242,8 @@
 }
 
 .cp-citizen .cp-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--card);
   border: 2px solid var(--ink);
   border-radius: 18px;

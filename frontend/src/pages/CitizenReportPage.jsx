@@ -180,22 +180,22 @@ export function CitizenReportPage() {
   return (
     <CitizenDashboardLayout>
       {/* Hero-style Page Header */}
-      <div className="mb-7 flex flex-col justify-between gap-4 border-b-2 border-[#0E1116] pb-6 sm:flex-row sm:items-end">
-        <div>
+      <div className="mb-5 flex flex-col justify-between gap-4 border-b-2 border-[#0E1116] pb-5 sm:mb-7 sm:flex-row sm:items-end sm:pb-6">
+        <div className="min-w-0">
           <span className="cp-live">
             <i />
             Citizen Portal · Page 1
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-[#0E1116] sm:text-4xl">
+          <h1 className="mt-3 text-[26px] font-black leading-[1.1] tracking-tight text-[#0E1116] sm:mt-4 sm:text-4xl">
             Live Camera Report &amp; <span className="cp-hl">GPS attendance</span>.
           </h1>
-          <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#3A4352]">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3A4352] sm:mt-2.5 sm:text-[15px]">
             Capture live photo evidence, verify your GPS attendance coordinates, check for 50m
             duplicates, and submit straight to ward triage.
           </p>
         </div>
 
-        <Link to="/my-issues" className="cp-btn g sm shrink-0">
+        <Link to="/my-issues" className="cp-btn g sm w-full shrink-0 sm:w-auto">
           View Reported Issue Status
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
@@ -204,14 +204,14 @@ export function CitizenReportPage() {
       {submittedResult && (
         <div
           role="status"
-          className="cp-card raised mb-7 bg-[#E6F7EC] p-5 text-[#0E1116]"
+          className="cp-card raised mb-6 bg-[#E6F7EC] p-4 text-[#0E1116] sm:mb-7 sm:p-5"
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3.5">
+            <div className="flex min-w-0 items-start gap-3">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#0E1116] bg-[#FFD60A] text-[#0E1116]">
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="font-display text-base font-black">
                   {submittedResult.linked
                     ? 'Linked to Existing Nearby Incident'
@@ -219,7 +219,7 @@ export function CitizenReportPage() {
                 </p>
                 <p className="mt-1 text-xs text-[#0F7A38]">
                   Tracking Code:{' '}
-                  <span className="rounded-md border border-[#0E1116] bg-white px-2 py-0.5 font-mono font-bold text-[#0E1116]">
+                  <span className="break-all rounded-md border border-[#0E1116] bg-white px-2 py-0.5 font-mono font-bold text-[#0E1116]">
                     {submittedResult.tracking_code}
                   </span>{' '}
                   · Current Status: <strong>{submittedResult.status}</strong>
@@ -227,7 +227,7 @@ export function CitizenReportPage() {
                 </p>
               </div>
             </div>
-            <Link to="/my-issues" className="cp-btn p sm shrink-0">
+            <Link to="/my-issues" className="cp-btn p sm w-full shrink-0 sm:w-auto">
               Track Status on Page 2
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -235,9 +235,9 @@ export function CitizenReportPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
+      <form onSubmit={handleSubmit} className="grid gap-5 sm:gap-6 lg:grid-cols-12">
         {/* Left column: Live Camera + Live GPS Attendance */}
-        <div className="cp-child-surface space-y-6 lg:col-span-7">
+        <div className="cp-child-surface min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
           <LiveCameraUpload
             file={file}
             captureMeta={captureMeta}
@@ -251,13 +251,13 @@ export function CitizenReportPage() {
         </div>
 
         {/* Right column: Description, AI Analysis, Duplicate Dialog, Submit */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-5">
           <section
             aria-labelledby="details-submit-heading"
             className="cp-card raised lg:sticky lg:top-36"
           >
             <div className="cp-hazard-bar" aria-hidden="true" />
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-6">
               <span className="cp-eyebrow">
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 Step 3 · Category, Duplicates &amp; Submit

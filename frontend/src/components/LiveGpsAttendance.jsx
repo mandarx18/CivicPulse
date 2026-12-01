@@ -279,7 +279,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
   return (
     <section
       aria-labelledby="gps-attendance-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -433,7 +433,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
 
         <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600 sm:flex-row sm:items-center sm:justify-between">
           <span>Tap the coordinate canvas or drag the pin to refine exact hazard spot.</span>
-          <div className="flex items-center gap-2 font-mono">
+          <div className="grid grid-cols-2 gap-2 font-mono sm:flex sm:items-center">
             <label htmlFor="manual-lat" className="sr-only">
               Latitude
             </label>
@@ -448,7 +448,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
                 if (e.target.value === '') return
                 handleManualPin(Number(e.target.value), activeCoords.lng)
               }}
-              className="min-h-[38px] min-w-0 flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-navy-900 sm:w-28 sm:flex-none sm:text-[11px]"
+              className="min-h-[44px] w-full min-w-0 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-navy-900 sm:min-h-[38px] sm:w-28 sm:flex-none sm:text-[11px]"
               aria-label="Manual latitude"
             />
             <label htmlFor="manual-lng" className="sr-only">
@@ -465,7 +465,7 @@ export function LiveGpsAttendance({ location, onLocationChange }) {
                 if (e.target.value === '') return
                 handleManualPin(activeCoords.lat, Number(e.target.value))
               }}
-              className="min-h-[38px] min-w-0 flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-navy-900 sm:w-28 sm:flex-none sm:text-[11px]"
+              className="min-h-[44px] w-full min-w-0 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-navy-900 sm:min-h-[38px] sm:w-28 sm:flex-none sm:text-[11px]"
               aria-label="Manual longitude"
             />
           </div>
