@@ -5,20 +5,29 @@ const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${conf
 const categories = ['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other'];
 
 async function generate(parts, responseSchema) {
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json', responseSchema, temperature: 0.1 }
-    }),
-    signal: AbortSignal.timeout(30_000)
-  });
-  if (!response.ok) throw new AppError(502, 'AI service failed', await response.text());
-  const body = await response.json();
-  const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new AppError(502, 'AI service returned no result');
-  return JSON.parse(text);
+  let lastFailure = '';
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema, temperature: 0.1 }
+      }),
+      signal: AbortSignal.timeout(30_000)
+    });
+    if (response.ok) {
+      const body = await response.json();
+      const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new AppError(502, 'AI service returned no result');
+      return JSON.parse(text);
+    }
+
+    lastFailure = await response.text();
+    if (![429, 503].includes(response.status) || attempt === 2) break;
+    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+  }
+  throw new AppError(502, 'AI service failed', lastFailure);
 }
 
 const imagePart = (file) => ({ inlineData: { mimeType: file.mimetype, data: file.buffer.toString('base64') } });

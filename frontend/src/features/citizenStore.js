@@ -277,39 +277,37 @@ export async function analyzeCitizenReport({
   locationSource,
   description,
   getToken,
-  isClerkMode,
 }) {
-  if (isClerkMode && typeof getToken === 'function') {
-    try {
-      const formData = new FormData()
-      formData.append('photo', file)
-      formData.append('lat', String(lat))
-      formData.append('lng', String(lng))
-      if (accuracy !== null && accuracy !== undefined) {
-        formData.append('accuracy', String(accuracy))
-      }
-      formData.append('location_source', locationSource)
-      if (description) {
-        formData.append('description', description)
-      }
-
-      const data = await apiRequest('/reports/analyze', {
-        method: 'POST',
-        body: formData,
-        getToken,
-      })
-      return {
-        source: 'api', ...data,
-        category: CATEGORY_FROM_API[data.category] || data.category,
-        candidates: (data.candidates || []).map((item) => ({
-          ...item,
-          category: CATEGORY_FROM_API[item.category] || item.category,
-          status: STATUS_FROM_API[item.status] || item.status,
-        })),
-      }
-    } catch {
-      // Fall through cleanly to honest degraded manual mode if backend is offline
+  let apiFailure = null
+  try {
+    const formData = new FormData()
+    formData.append('photo', file)
+    formData.append('lat', String(lat))
+    formData.append('lng', String(lng))
+    if (accuracy !== null && accuracy !== undefined) {
+      formData.append('accuracy', String(accuracy))
     }
+    formData.append('location_source', locationSource)
+    if (description) {
+      formData.append('description', description)
+    }
+
+    const data = await apiRequest('/reports/analyze', {
+      method: 'POST',
+      body: formData,
+      getToken,
+    })
+    return {
+      source: 'api', ...data,
+      category: CATEGORY_FROM_API[data.category] || data.category,
+      candidates: (data.candidates || []).map((item) => ({
+        ...item,
+        category: CATEGORY_FROM_API[item.category] || item.category,
+        status: STATUS_FROM_API[item.status] || item.status,
+      })),
+    }
+  } catch (error) {
+    apiFailure = error?.message || 'AI analysis request failed'
   }
 
   // Honest degraded mode: never fabricate CLIP confidence or fake AI categories
@@ -319,8 +317,7 @@ export async function analyzeCitizenReport({
     draft_id: `local_draft_${Date.now()}`,
     category: null,
     severity_suggestion: 3,
-    reason:
-      'Gemini / Node.js backend is not connected. Manual category selection is active (no fabricated AI scores).',
+    reason: `${apiFailure}. Manual category selection is active (no fabricated AI scores).`,
     candidates,
     ai_available: false,
   }
