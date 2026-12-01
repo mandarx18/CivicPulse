@@ -99,20 +99,40 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
   res.status(201).json({ reportId: report.id, issueId: issue.id, ticketToken, merged: Boolean(duplicate), classification: ai, status: issue.status });
 }));
 
+async function latestSignedVerifications(verifications) {
+  const sorted = [...(verifications ?? [])].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+  );
+  const latest = sorted.at(-1);
+  if (!latest) return [];
+  return [{
+    ...latest,
+    afterPhotoUrl: await signedPhotoUrl(latest.after_photo_path),
+    after_photo_path: undefined
+  }];
+}
+
 router.get('/track/:token', asyncRoute(async (req, res) => {
-  const report = unwrap(await supabase.from('reports').select('id, created_at, issues(id, category, severity, status, updated_at, verifications(after_photo_path, verdict, reason, created_at))').eq('ticket_token', req.params.token).maybeSingle(), 'Could not load ticket');
+  const report = unwrap(await supabase.from('reports').select('id, created_at, issues(id, category, severity, status, updated_at, verifications(after_photo_path, verdict, reason, gps_distance_m, created_at))').eq('ticket_token', req.params.token).maybeSingle(), 'Could not load ticket');
   if (!report) throw new AppError(404, 'Ticket not found');
-  const verification = report.issues?.verifications?.at(-1);
-  res.json({ ...report, issues: { ...report.issues, verifications: verification ? [{ ...verification, afterPhotoUrl: await signedPhotoUrl(verification.after_photo_path), after_photo_path: undefined }] : [] } });
+  res.json({
+    ...report,
+    issues: report.issues
+      ? { ...report.issues, verifications: await latestSignedVerifications(report.issues.verifications) }
+      : report.issues
+  });
 }));
 
 router.get('/mine', requireAuth, allowRoles('citizen'), asyncRoute(async (req, res) => {
   const user = await syncUser(req.auth);
-  const reports = unwrap(await supabase.from('reports').select('id, ticket_token, description, lat, lng, gps_accuracy, photo_path, created_at, issues(id, category, severity, status, report_count, ai_reason, updated_at, verifications(after_photo_path, verdict, reason, confidence, created_at))').eq('citizen_id', user.id).order('created_at', { ascending: false }), 'Could not load reports');
+  const reports = unwrap(await supabase.from('reports').select('id, ticket_token, description, lat, lng, gps_accuracy, photo_path, created_at, issues(id, category, severity, status, report_count, ai_reason, updated_at, verifications(after_photo_path, verdict, reason, confidence, gps_distance_m, created_at))').eq('citizen_id', user.id).order('created_at', { ascending: false }), 'Could not load reports');
   res.json(await Promise.all(reports.map(async (report) => ({
     ...report,
     photoUrl: await signedPhotoUrl(report.photo_path),
-    photo_path: undefined
+    photo_path: undefined,
+    issues: report.issues
+      ? { ...report.issues, verifications: await latestSignedVerifications(report.issues.verifications) }
+      : report.issues
   }))));
 }));
 

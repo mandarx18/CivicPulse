@@ -448,7 +448,10 @@ export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
       const data = await apiRequest('/reports/mine', { getToken })
       const items = (Array.isArray(data) ? data : []).map((report) => {
         const issue = report.issues || {}
-        const verification = issue.verifications?.at(-1)
+        const verifications = [...(issue.verifications || [])].sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        )
+        const verification = verifications.at(-1)
         return {
           id: report.id,
           incident_id: issue.id,
@@ -467,7 +470,12 @@ export async function fetchCitizenIncidents({ getToken, isClerkMode }) {
           evidence: verification ? {
             verdict: verification.verdict,
             reason: verification.reason,
+            after_image_url: verification.afterPhotoUrl || null,
             captured_at: verification.created_at,
+            distance_from_incident_m:
+              verification.gps_distance_m !== undefined && verification.gps_distance_m !== null
+                ? Math.round(verification.gps_distance_m)
+                : null,
           } : null,
           events: [],
         }
