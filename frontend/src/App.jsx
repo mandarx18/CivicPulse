@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LandingPage } from './pages/LandingPage'
 import { SignInPage, SignUpPage } from './pages/AuthPages'
+import { CitizenReportPage } from './pages/CitizenReportPage'
+import { CitizenIssuesPage } from './pages/CitizenIssuesPage'
 import { PortalStubPage } from './pages/PortalStubPage'
 
 export default function App() {
@@ -10,28 +12,11 @@ export default function App() {
       <Route path="/sign-in/*" element={<SignInPage />} />
       <Route path="/sign-up/*" element={<SignUpPage />} />
 
-      <Route
-        path="/report"
-        element={
-          <PortalStubPage
-            title="Report a Civic Issue"
-            routePath="/report"
-            requiredRole="citizen"
-            summary="Photo picker/preview, GPS acquisition with manual map pin fallback, CLIP category analysis, duplicate candidate dialog (50m + similarity), and atomic submission."
-          />
-        }
-      />
-      <Route
-        path="/my-issues"
-        element={
-          <PortalStubPage
-            title="My Reported Issues"
-            routePath="/my-issues"
-            requiredRole="citizen"
-            summary="Tracking cards for linked incidents, status timeline events, grouped unique reporter counts, approved resolution evidence, and post-closure feedback."
-          />
-        }
-      />
+      {/* Two-page Citizen Dashboard */}
+      <Route path="/report" element={<CitizenReportPage />} />
+      <Route path="/my-issues" element={<CitizenIssuesPage />} />
+      <Route path="/issues/:id" element={<CitizenIssuesPage />} />
+
       <Route
         path="/admin"
         element={
