@@ -13,9 +13,9 @@ import { AdminDashboardLayout } from '../components/AdminDashboardLayout'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES } from '../features/priority'
 import {
-  SEEDED_WORKERS,
   assignWorkerToIncident,
   fetchAdminIncidents,
+  fetchAdminWorkers,
 } from '../features/adminStore'
 
 function getCategoryLabel(categoryId) {
@@ -28,6 +28,7 @@ export function AdminWorkersPage() {
   const isClerkMode = mode === 'clerk'
 
   const [incidents, setIncidents] = useState([])
+  const [workers, setWorkers] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedIssueId, setSelectedIssueId] = useState(() => searchParams.get('issueId') || '')
   const [assigningWorkerId, setAssigningWorkerId] = useState(null)
@@ -52,15 +53,19 @@ export function AdminWorkersPage() {
 
   useEffect(() => {
     let active = true
-    fetchAdminIncidents({ getToken, isClerkMode }).then((res) => {
-      if (!active) return
-      setIncidents(res.items)
-      const queryId = searchParams.get('issueId')
-      const validQuery = queryId && res.items.some((i) => i.id === queryId)
-      const firstOpen = res.items.find((i) => i.status !== 'Resolved')
-      setSelectedIssueId(validQuery ? queryId : firstOpen?.id || res.items[0]?.id || '')
-      setLoading(false)
-    })
+    Promise.all([
+      fetchAdminIncidents({ getToken, isClerkMode }),
+      fetchAdminWorkers({ getToken, isClerkMode }),
+    ]).then(([issueResult, workerResult]) => {
+        if (!active) return
+        setIncidents(issueResult.items)
+        setWorkers(workerResult.items)
+        const queryId = searchParams.get('issueId')
+        const validQuery = queryId && issueResult.items.some((i) => i.id === queryId)
+        const firstOpen = issueResult.items.find((i) => i.status !== 'Resolved')
+        setSelectedIssueId(validQuery ? queryId : firstOpen?.id || issueResult.items[0]?.id || '')
+        setLoading(false)
+      })
     return () => {
       active = false
     }
@@ -78,10 +83,10 @@ export function AdminWorkersPage() {
 
   const workerLoads = useMemo(() => {
     const map = new Map()
-    SEEDED_WORKERS.forEach((w) => map.set(w.id, []))
+    workers.forEach((w) => map.set(w.id, []))
     incidents.forEach((inc) => {
       if (inc.status === 'Resolved') return
-      const match = SEEDED_WORKERS.find(
+      const match = workers.find(
         (w) =>
           w.id === inc.assigned_worker ||
           (inc.assigned_worker_name && inc.assigned_worker_name.includes(w.display_name))
@@ -91,7 +96,7 @@ export function AdminWorkersPage() {
       }
     })
     return map
-  }, [incidents])
+  }, [incidents, workers])
 
   const handleAssign = async (worker) => {
     if (!selectedIssue || assigningWorkerId) return
@@ -117,7 +122,7 @@ export function AdminWorkersPage() {
   }
 
   return (
-    <AdminDashboardLayout issueCount={incidents.length} workerCount={SEEDED_WORKERS.length}>
+    <AdminDashboardLayout issueCount={incidents.length} workerCount={workers.length}>
       <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-civic-blue">
@@ -242,12 +247,12 @@ export function AdminWorkersPage() {
       <section aria-labelledby="workers-list-heading">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="workers-list-heading" className="font-display text-lg font-bold text-navy-900">
-            Step 2 · Select Field Worker to Assign ({SEEDED_WORKERS.length} Active)
+            Step 2 · Select Field Worker to Assign ({workers.length} Active)
           </h2>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          {SEEDED_WORKERS.map((worker) => {
+          {workers.map((worker) => {
             const activeTasks = workerLoads.get(worker.id) || []
             const isAlreadyAssignedHere =
               selectedIssue?.assigned_worker === worker.id ||
@@ -339,6 +344,12 @@ export function AdminWorkersPage() {
               </article>
             )
           })}
+          {!loading && workers.length === 0 && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950 md:col-span-2">
+              No Clerk accounts currently have the <strong>worker</strong> role. Assign a user the
+              worker role first, then reload this page.
+            </div>
+          )}
         </div>
       </section>
     </AdminDashboardLayout>

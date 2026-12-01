@@ -40,6 +40,53 @@ export const SEEDED_WORKERS = [
   },
 ]
 
+const API_STATUS_TO_UI = {
+  new: 'Reported',
+  assigned: 'Assigned',
+  pending_verify: 'Verification Pending',
+  closed: 'Resolved',
+  reopened: 'In Progress',
+}
+
+const API_CATEGORY_TO_UI = {
+  garbage_overflow: 'overflowing_bin',
+}
+
+const UI_CATEGORY_TO_API = {
+  overflowing_bin: 'garbage_overflow',
+}
+
+function adaptApiIncident(issue) {
+  const reports = issue.reports || []
+  const activeTask = [...(issue.tasks || [])]
+    .filter((task) => ['assigned', 'in_progress'].includes(task.status))
+    .sort((a, b) => new Date(b.assigned_at).getTime() - new Date(a.assigned_at).getTime())[0]
+  const report = reports[0]
+  return {
+    ...issue,
+    tracking_code: report?.ticket_token || `CP-${String(issue.id).slice(0, 8).toUpperCase()}`,
+    category: API_CATEGORY_TO_UI[issue.category] || issue.category,
+    status: API_STATUS_TO_UI[issue.status] || issue.status,
+    reporter_count: issue.report_count || reports.length || 1,
+    description: report?.description || issue.ai_reason,
+    image_preview_url: issue.beforePhotoUrl || null,
+    assigned_worker: activeTask?.worker_id || null,
+    assigned_worker_name: activeTask?.worker?.name || null,
+    assigned_at: activeTask?.assigned_at || null,
+  }
+}
+
+function adaptApiWorker(worker) {
+  return {
+    id: worker.id,
+    display_name: worker.name || 'Field Worker',
+    crew_code: worker.ward || 'Municipal Crew',
+    department: 'Municipal Field Operations',
+    zone: worker.ward || 'Ward not assigned',
+    phone_hint: worker.phone || 'No phone provided',
+  }
+}
+
 function enrichAdminIncident(item) {
   const createdMs = new Date(item.created_at).getTime()
   const waitingDays =
@@ -113,14 +160,28 @@ export function loadMergedLocalAdminIncidents() {
 export async function fetchAdminIncidents({ getToken, isClerkMode }) {
   if (isClerkMode && typeof getToken === 'function') {
     try {
-      const data = await apiRequest('/admin/incidents?limit=50', { getToken })
-      const items = Array.isArray(data) ? data : data?.items || []
+      const data = await apiRequest('/admin/issues', { getToken })
+      const items = (Array.isArray(data) ? data : data?.items || []).map(adaptApiIncident)
       return { source: 'api', items: sortAdminIncidents(items) }
-    } catch {
-      // Fall back to local merged citizen/worker demo records if backend is offline
+    } catch (error) {
+      console.error('Could not load live admin issues:', error)
+      return { source: 'api-error', items: [], error: error.message }
     }
   }
   return { source: 'local-demo', items: loadMergedLocalAdminIncidents() }
+}
+
+export async function fetchAdminWorkers({ getToken, isClerkMode }) {
+  if (isClerkMode && typeof getToken === 'function') {
+    try {
+      const data = await apiRequest('/admin/workers', { getToken })
+      return { source: 'api', items: (Array.isArray(data) ? data : []).map(adaptApiWorker) }
+    } catch (error) {
+      console.error('Could not load live workers:', error)
+      return { source: 'api-error', items: [] }
+    }
+  }
+  return { source: 'local-demo', items: SEEDED_WORKERS }
 }
 
 export async function patchAdminIncident({
@@ -132,12 +193,11 @@ export async function patchAdminIncident({
   isClerkMode,
 }) {
   if (isClerkMode && typeof getToken === 'function' && !String(incidentId).startsWith('demo-')) {
-    return apiRequest(`/admin/incidents/${incidentId}`, {
+    return apiRequest(`/admin/issues/${incidentId}/classification`, {
       method: 'PATCH',
       body: {
-        category,
+        category: UI_CATEGORY_TO_API[category] || category,
         severity,
-        override_reason: overrideReason || null,
       },
       getToken,
     })
@@ -195,11 +255,10 @@ export async function assignWorkerToIncident({
   isClerkMode,
 }) {
   if (isClerkMode && typeof getToken === 'function' && !String(incidentId).startsWith('demo-')) {
-    return apiRequest(`/admin/incidents/${incidentId}/assign`, {
+    return apiRequest(`/admin/issues/${incidentId}/assign`, {
       method: 'POST',
       body: {
-        worker_id: worker.id,
-        department,
+        workerId: worker.id,
       },
       getToken,
     })

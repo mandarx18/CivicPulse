@@ -19,8 +19,8 @@ import { CivicTileLayer, MapViewportSync } from '../components/CivicMapLayers'
 import { useCivicAuth } from '../auth/authContext'
 import { ISSUE_CATEGORIES, SEVERITY_RUBRIC, STATE_MACHINE_STEPS } from '../features/priority'
 import {
-  SEEDED_WORKERS,
   fetchAdminIncidents,
+  fetchAdminWorkers,
   patchAdminIncident,
   reviewIncidentEvidence,
 } from '../features/adminStore'
@@ -58,6 +58,7 @@ export function AdminIssuesPage() {
   const isClerkMode = mode === 'clerk'
 
   const [incidents, setIncidents] = useState([])
+  const [workerCount, setWorkerCount] = useState(0)
   const [dataSource, setDataSource] = useState('local-demo')
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('All')
@@ -107,8 +108,13 @@ export function AdminIssuesPage() {
 
   useEffect(() => {
     let active = true
-    fetchAdminIncidents({ getToken, isClerkMode }).then((res) => {
-      if (active) applyIncidents(res)
+    Promise.all([
+      fetchAdminIncidents({ getToken, isClerkMode }),
+      fetchAdminWorkers({ getToken, isClerkMode }),
+    ]).then(([issueResult, workerResult]) => {
+      if (!active) return
+      applyIncidents(issueResult)
+      setWorkerCount(workerResult.items.length)
     })
     return () => {
       active = false
@@ -220,7 +226,7 @@ export function AdminIssuesPage() {
   }
 
   return (
-    <AdminDashboardLayout issueCount={incidents.length} workerCount={SEEDED_WORKERS.length}>
+    <AdminDashboardLayout issueCount={incidents.length} workerCount={workerCount}>
       <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-civic-blue">
@@ -237,7 +243,7 @@ export function AdminIssuesPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-slate-600">
-            Source: {dataSource === 'api' ? 'Live Flask API' : 'Synced Citizen Store'}
+            Source: {dataSource === 'api' ? 'Live Node API' : 'Synced Citizen Store'}
           </span>
           <Link
             to="/admin/workers"

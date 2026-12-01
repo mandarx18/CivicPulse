@@ -14,7 +14,7 @@ const router = Router();
 const reportInput = z.object({
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
-  description: z.string().trim().max(500).optional().default(''),
+  description: z.string().trim().max(1000).optional().default(''),
   deviceHash: z.string().trim().min(8).max(128),
   gpsAccuracy: z.coerce.number().min(0).max(100000).optional(),
   category: z.enum(['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other']).optional()

@@ -41,7 +41,7 @@ create table if not exists public.reports (
   photo_path text not null,
   lat double precision not null check (lat between -90 and 90),
   lng double precision not null check (lng between -180 and 180),
-  description text check (char_length(description) <= 500),
+  description text check (char_length(description) <= 1000),
   device_hash text not null,
   gps_accuracy real check (gps_accuracy >= 0),
   created_at timestamptz not null default now()
@@ -113,6 +113,8 @@ alter table public.reports add column if not exists citizen_id text references p
 alter table public.reports add column if not exists ticket_token uuid default gen_random_uuid();
 alter table public.reports add column if not exists photo_path text;
 alter table public.reports add column if not exists gps_accuracy real;
+alter table public.reports drop constraint if exists reports_description_check;
+alter table public.reports add constraint reports_description_check check (char_length(description) <= 1000);
 do $$
 begin
   if exists (

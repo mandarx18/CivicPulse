@@ -45,7 +45,7 @@ router.patch('/users/:clerkUserId/role', asyncRoute(async (req, res) => {
 }));
 
 router.get('/issues', asyncRoute(async (req, res) => {
-  let query = supabase.from('issues').select('*, reports(id, photo_path, created_at), tasks(id, status, worker:users!tasks_worker_id_fkey(id, name))');
+  let query = supabase.from('issues').select('*, reports(id, ticket_token, description, photo_path, created_at), tasks(id, status, assigned_at, worker_id, worker:users!tasks_worker_id_fkey(id, name, ward, phone))');
   if (req.query.status) query = query.eq('status', req.query.status);
   if (req.query.category) query = query.eq('category', req.query.category);
   const issues = unwrap(await query.order('priority_score', { ascending: false }), 'Could not load issues');
@@ -58,7 +58,10 @@ router.get('/issues', asyncRoute(async (req, res) => {
 }));
 
 router.get('/workers', asyncRoute(async (_req, res) => {
-  res.json(unwrap(await supabase.from('users').select('id, name, ward, phone').eq('role', 'worker').order('name'), 'Could not load workers'));
+  const clerkUsers = await listClerkUsers({ limit: 100, offset: 0, query: '' });
+  const clerkWorkers = clerkUsers.data.filter((user) => user.public_metadata?.role === 'worker');
+  await Promise.all(clerkWorkers.map((user) => syncClerkUser(user)));
+  res.json(unwrap(await supabase.from('users').select('id, clerk_user_id, name, ward, phone').eq('role', 'worker').order('name'), 'Could not load workers'));
 }));
 
 router.patch('/issues/:id/classification', asyncRoute(async (req, res) => {
