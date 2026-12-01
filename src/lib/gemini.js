@@ -1,31 +1,41 @@
 import { config } from '../config.js';
 import { AppError } from './errors.js';
 
-const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${config.GEMINI_MODEL}:generateContent`;
 const categories = ['garbage_overflow', 'illegal_dumping', 'pothole', 'waterlogging', 'streetlight', 'road_damage', 'sewage', 'other'];
+const models = [...new Set([config.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'])];
 
 async function generate(parts, responseSchema) {
   let lastFailure = '';
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema, temperature: 0.1 }
-      }),
-      signal: AbortSignal.timeout(30_000)
-    });
-    if (response.ok) {
-      const body = await response.json();
-      const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new AppError(502, 'AI service returned no result');
-      return JSON.parse(text);
-    }
+  for (const model of models) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: { responseMimeType: 'application/json', responseSchema, temperature: 0.1 }
+          }),
+          signal: AbortSignal.timeout(20_000)
+        });
+        if (response.ok) {
+          const body = await response.json();
+          const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('AI service returned no result');
+          return JSON.parse(text);
+        }
 
-    lastFailure = await response.text();
-    if (![429, 503].includes(response.status) || attempt === 2) break;
-    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+        lastFailure = await response.text();
+        if (response.status < 500 && ![404, 429].includes(response.status)) {
+          throw new AppError(502, 'AI service rejected the request', lastFailure);
+        }
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        lastFailure = error.message;
+      }
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 500));
+    }
   }
   throw new AppError(502, 'AI service failed', lastFailure);
 }

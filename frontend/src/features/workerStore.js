@@ -220,6 +220,35 @@ export function sortWorkerTasksByUrgency(tasks) {
     })
 }
 
+const API_STATUS_TO_UI = {
+  assigned: 'Assigned',
+  in_progress: 'In Progress',
+  completed: 'Resolved',
+  rejected: 'Verification Pending',
+}
+
+const API_CATEGORY_TO_UI = {
+  garbage_overflow: 'overflowing_bin',
+}
+
+function adaptApiTask(task) {
+  const issue = task.issue || {}
+  return {
+    ...task,
+    tracking_code: `CP-${String(issue.id || task.issue_id || task.id).slice(0, 8).toUpperCase()}`,
+    category: API_CATEGORY_TO_UI[issue.category] || issue.category || 'other',
+    severity: issue.severity || 1,
+    lat: issue.lat,
+    lng: issue.lng,
+    status: API_STATUS_TO_UI[task.status] || task.status,
+    reporter_count: issue.report_count || 1,
+    description: issue.ai_reason || 'Assigned civic issue',
+    before_image_url: task.beforePhotoUrl || null,
+    created_at: issue.created_at || task.assigned_at,
+    updated_at: issue.updated_at || task.assigned_at,
+  }
+}
+
 function fileToPreviewUrl(file) {
   return new Promise((resolve) => {
     if (!file) {
@@ -240,7 +269,7 @@ export async function fetchWorkerTasks({ getToken, isClerkMode }) {
   if (isClerkMode && typeof getToken === 'function') {
     try {
       const data = await apiRequest('/worker/tasks', { getToken })
-      const items = Array.isArray(data) ? data : data?.items || []
+      const items = (Array.isArray(data) ? data : data?.items || []).map(adaptApiTask)
       return { source: 'api', items: sortWorkerTasksByUrgency(items) }
     } catch {
       // Fall back cleanly to local demo tasks when backend is offline
@@ -251,7 +280,7 @@ export async function fetchWorkerTasks({ getToken, isClerkMode }) {
 
 export async function startWorkerTask({ taskId, getToken, isClerkMode }) {
   if (isClerkMode && typeof getToken === 'function' && !String(taskId).startsWith('demo-')) {
-    return apiRequest(`/incidents/${taskId}/start`, { method: 'POST', getToken })
+    return apiRequest(`/worker/tasks/${taskId}/start`, { method: 'POST', getToken })
   }
 
   const nowIso = new Date().toISOString()
@@ -302,7 +331,7 @@ export async function submitWorkerProof({
 }) {
   if (isClerkMode && typeof getToken === 'function' && !String(taskId).startsWith('demo-')) {
     const formData = new FormData()
-    formData.append('image', file)
+    formData.append('photo', file)
     formData.append('lat', String(lat))
     formData.append('lng', String(lng))
     if (accuracy !== null && accuracy !== undefined) {
@@ -312,11 +341,18 @@ export async function submitWorkerProof({
     if (notes) {
       formData.append('notes', notes)
     }
-    return apiRequest(`/incidents/${taskId}/evidence`, {
+    const data = await apiRequest(`/worker/tasks/${taskId}/verify`, {
       method: 'POST',
       body: formData,
       getToken,
     })
+    return {
+      ...data,
+      verdict: data.verdict ? `${data.verdict[0].toUpperCase()}${data.verdict.slice(1)}` : 'Failed',
+      distance_from_incident_m: Math.round(data.gps_distance_m || 0),
+      after_image_url: data.afterPhotoUrl,
+      status: data.status === 'closed' ? 'Resolved' : 'Verification Pending',
+    }
   }
 
   const nowIso = new Date().toISOString()

@@ -124,7 +124,16 @@ export function WorkerTaskDetailPage() {
       setProofFile(null)
       setCaptureMeta(null)
       setProofNotes('')
-      await loadTask()
+      setTask((current) => current ? {
+        ...current,
+        status: result.status,
+        evidence: {
+          verdict: result.verdict,
+          reason: result.reason,
+          after_image_url: result.after_image_url,
+          distance_from_incident_m: result.distance_from_incident_m,
+        },
+      } : current)
     } catch (err) {
       setProofError(err?.message || 'Failed to upload proof. Please retry.')
     } finally {

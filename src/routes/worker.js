@@ -35,6 +35,10 @@ router.post('/tasks/:id/verify', upload.single('photo'), asyncRoute(async (req, 
   if (!beforePath) throw new AppError(409, 'Issue has no before photo');
   const before = unwrap(await supabase.storage.from(config.SUPABASE_STORAGE_BUCKET).download(beforePath), 'Could not load before photo');
   const beforeFile = { buffer: Buffer.from(await before.arrayBuffer()), mimetype: before.type || 'image/jpeg' };
+  if (task.issue.status !== 'pending_verify') {
+    unwrap(await supabase.from('issues').update({ status: 'pending_verify', updated_at: new Date().toISOString() }).eq('id', task.issue_id), 'Could not queue verification');
+    await supabase.from('status_history').insert({ issue_id: task.issue_id, changed_by: worker.id, from_status: task.issue.status, to_status: 'pending_verify', note: 'Worker submitted after-photo for AI verification' });
+  }
   const ai = await verifyResolution(beforeFile, req.file);
   const gpsDistance = distanceMeters(task.issue.lat, task.issue.lng, input.lat, input.lng);
   let verdict = 'failed';
@@ -47,7 +51,7 @@ router.post('/tasks/:id/verify', upload.single('photo'), asyncRoute(async (req, 
   const verification = unwrap(await supabase.from('verifications').insert({ task_id: task.id, issue_id: task.issue_id, after_photo_path: afterPath, after_lat: input.lat, after_lng: input.lng, gps_distance_m: gpsDistance, same_place: ai.samePlace, issue_resolved: ai.issueResolved, confidence: ai.confidence, verdict, reason: ai.reason }).select().single(), 'Could not save verification');
   unwrap(await supabase.from('issues').update({ status, updated_at: new Date().toISOString() }).eq('id', task.issue_id), 'Could not update issue status');
   unwrap(await supabase.from('tasks').update({ status: verdict === 'verified' ? 'completed' : 'rejected', completed_at: new Date().toISOString() }).eq('id', task.id), 'Could not finish task');
-  await supabase.from('status_history').insert({ issue_id: task.issue_id, changed_by: worker.id, from_status: task.issue.status, to_status: status, note: `${verdict}: ${ai.reason}` });
+  await supabase.from('status_history').insert({ issue_id: task.issue_id, changed_by: worker.id, from_status: 'pending_verify', to_status: status, note: `${verdict}: ${ai.reason}` });
   res.status(201).json({ ...verification, status, afterPhotoUrl: await signedPhotoUrl(afterPath) });
 }));
 
