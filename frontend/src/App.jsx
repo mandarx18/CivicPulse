@@ -3,6 +3,8 @@ import { LandingPage } from './pages/LandingPage'
 import { SignInPage, SignUpPage } from './pages/AuthPages'
 import { CitizenReportPage } from './pages/CitizenReportPage'
 import { CitizenIssuesPage } from './pages/CitizenIssuesPage'
+import { WorkerTasksPage } from './pages/WorkerTasksPage'
+import { WorkerTaskDetailPage } from './pages/WorkerTaskDetailPage'
 import { PortalStubPage } from './pages/PortalStubPage'
 
 export default function App() {
@@ -17,6 +19,10 @@ export default function App() {
       <Route path="/my-issues" element={<CitizenIssuesPage />} />
       <Route path="/issues/:id" element={<CitizenIssuesPage />} />
 
+      {/* Field Worker Dashboard */}
+      <Route path="/worker" element={<WorkerTasksPage />} />
+      <Route path="/worker/tasks/:id" element={<WorkerTaskDetailPage />} />
+
       <Route
         path="/admin"
         element={
@@ -25,17 +31,6 @@ export default function App() {
             routePath="/admin"
             requiredRole="officer"
             summary="40:30:30 ranked priority queue, single-marker Leaflet map, severity/category override controls, department & crew assignment, and evidence review."
-          />
-        }
-      />
-      <Route
-        path="/worker"
-        element={
-          <PortalStubPage
-            title="Field Worker Assigned Tasks"
-            routePath="/worker"
-            requiredRole="worker"
-            summary="Task-scoped incident queue, Start Work transition, geo-tagged post-repair photo upload, and advisory Proof-of-Resolution verdict status."
           />
         }
       />
