@@ -1,0 +1,16 @@
+# CivicPulse AI Evaluation Dataset
+
+This dataset is used to evaluate the Gemini civic-issue classifier with fixed ground-truth labels.
+
+## Label policy
+
+- `pothole`: expected category `pothole`
+- `streetlight`: expected category `streetlight`
+- `garbage_or_dumping`: either `garbage_overflow` or `illegal_dumping` is accepted
+- `waterlogging_or_sewage`: either `waterlogging` or `sewage` is accepted
+- `invalid_indoor`: expected category `other`
+- `invalid_blur`: expected category `other`
+
+The two grouped labels are intentional because the supplied images treat those visually overlapping categories as equivalent. Accuracy calculations must count any category in `acceptedCategories` as correct.
+
+Run `node scripts/build-evaluation-manifest.js` after changing the dataset to regenerate `manifest.json`.

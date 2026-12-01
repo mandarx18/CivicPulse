@@ -11,6 +11,7 @@
     "build": "npm run build --prefix frontend",
     "start": "node src/server.js",
     "start:all": "npm run build && npm start",
+    "evaluation:manifest": "node scripts/build-evaluation-manifest.js",
     "test": "node --test"
   },
   "dependencies": {
