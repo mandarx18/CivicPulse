@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
 /**
  * Sends an authenticated API request using Clerk's per-request getToken().
@@ -27,7 +27,7 @@ export async function apiRequest(path, { method = 'GET', body, getToken, headers
 
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
-    const message = payload?.error?.message || `Request failed (${response.status})`
+    const message = typeof payload?.error === 'string' ? payload.error : payload?.error?.message || `Request failed (${response.status})`
     const error = new Error(message)
     error.status = response.status
     error.code = payload?.error?.code || 'REQUEST_FAILED'

@@ -21,7 +21,7 @@ const ROLES = [
     secondaryCta: 'Log In',
   },
   {
-    id: 'officer',
+    id: 'admin',
     title: 'Ward Officer / Admin',
     badge: 'Server-Assigned Role',
     icon: Shield,
@@ -72,7 +72,7 @@ export function RolePortalsSection() {
             </h2>
             <p className="mt-3 text-base leading-relaxed text-slate-700">
               Authentication is powered by Clerk JWTs verified server-side. Citizen profiles provision on
-              first sign-in; officer and worker roles are assigned strictly server-side—never from
+              first sign-in; admin and worker roles are assigned strictly server-side—never from
               signup metadata.
             </p>
           </div>

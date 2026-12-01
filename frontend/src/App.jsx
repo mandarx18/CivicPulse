@@ -28,7 +28,6 @@ export default function App() {
       <Route path="/report" element={<RoleRoute role="citizen"><CitizenReportPage /></RoleRoute>} />
       <Route path="/my-issues" element={<RoleRoute role="citizen"><CitizenIssuesPage /></RoleRoute>} />
       <Route path="/issues/:id" element={<RoleRoute role="citizen"><CitizenIssuesPage /></RoleRoute>} />
-
       {/* Two-page Field Worker Dashboard */}
       <Route path="/worker" element={<RoleRoute role="worker"><WorkerTasksPage /></RoleRoute>} />
       <Route path="/worker/tasks/:id" element={<RoleRoute role="worker"><WorkerTaskDetailPage /></RoleRoute>} />

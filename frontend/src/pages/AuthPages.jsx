@@ -49,7 +49,7 @@ export function SignInPage() {
   const [searchParams] = useSearchParams()
   const { signInLocal } = useCivicAuth()
 
-  const initialRole = ['citizen', 'officer', 'worker'].includes(searchParams.get('role'))
+  const initialRole = ['citizen', 'admin', 'worker'].includes(searchParams.get('role'))
     ? searchParams.get('role')
     : 'citizen'
 
@@ -70,7 +70,7 @@ export function SignInPage() {
     }
     setError('')
     signInLocal({ email: email.trim(), role })
-    const targets = { citizen: '/report', officer: '/admin', worker: '/worker' }
+    const targets = { citizen: '/report', admin: '/admin', worker: '/worker' }
     navigate(targets[role] || '/report')
   }
 
@@ -104,7 +104,7 @@ export function SignInPage() {
             <div>
               <strong className="font-bold">Local Preview Mode:</strong> Set{' '}
               <code className="font-mono">VITE_CLERK_PUBLISHABLE_KEY</code> in{' '}
-              <code className="font-mono">frontend/.env</code> to render live Clerk Sign In.
+              <code className="font-mono">.env</code> at the repository root to render live Clerk Sign In.
             </div>
           </div>
 
@@ -157,7 +157,7 @@ export function SignInPage() {
               <div className="mt-1.5 grid grid-cols-3 gap-2" role="group" aria-label="Preview role">
                 {[
                   { id: 'citizen', label: 'Citizen' },
-                  { id: 'officer', label: 'Officer' },
+                  { id: 'admin', label: 'Admin' },
                   { id: 'worker', label: 'Worker' },
                 ].map((option) => (
                   <button
@@ -176,7 +176,7 @@ export function SignInPage() {
                 ))}
               </div>
               <p className="mt-1.5 text-[11px] text-slate-500">
-                In production, officer and worker roles are assigned server-side—never on client signup.
+                In production, admin and worker roles are assigned server-side—never on client signup.
               </p>
             </div>
 

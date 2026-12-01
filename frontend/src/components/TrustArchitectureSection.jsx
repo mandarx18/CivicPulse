@@ -17,15 +17,15 @@ const SAFEGUARDS = [
   },
   {
     icon: ServerCog,
-    title: 'Honest Local AI & Degraded Mode',
+    title: 'Gemini Vision & Degraded Mode',
     detail:
-      'Runs local openai/clip-vit-base-patch32 + 64-bit pHash with EXIF stripping and 1280px resize. If AI is unavailable, CivicPulse enters explicit degraded/manual mode—never fabricating scores.',
+      'Gemini classifies civic photos with structured JSON. If AI is unavailable, CivicPulse enters explicit degraded/manual mode—never fabricating scores.',
   },
   {
     icon: Database,
     title: 'Atomic Idempotent Grouping',
     detail:
-      'Consuming a draft, creating or linking a report, and logging an audit event execute in a single database transaction/RPC with locking against closed targets.',
+      'Every report remains auditable while nearby open issues are grouped using category and Haversine distance checks.',
   },
 ]
 
@@ -43,8 +43,8 @@ export function TrustArchitectureSection() {
             Built for Privacy, Auditability, and Real-World Failure Modes
           </h2>
           <p className="mt-3 text-base leading-relaxed text-slate-700">
-            Designed around a React + Vite + Tailwind + Leaflet frontend, a Flask REST API with local
-            CLIP &amp; ImageHash, and Supabase PostgreSQL + private Storage.
+            Designed around a React + Vite + Tailwind + Leaflet frontend, a Node.js REST API with
+            Gemini Vision, and Supabase PostgreSQL + private Storage.
           </p>
         </div>
 
