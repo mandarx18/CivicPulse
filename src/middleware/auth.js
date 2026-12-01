@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { config } from '../config.js';
 import { AppError } from '../lib/errors.js';
-import { getClerkUser } from '../services/clerk.js';
+import { getClerkUser, setClerkUserRole } from '../services/clerk.js';
 
 const jwks = createRemoteJWKSet(new URL(config.CLERK_JWKS_URL));
 const roles = new Set(['admin', 'citizen', 'worker']);
@@ -17,11 +17,24 @@ async function authenticate(req, required) {
     if (config.CLERK_AUDIENCE) options.audience = config.CLERK_AUDIENCE;
     const { payload } = await jwtVerify(token, jwks, options);
     if (payload.azp && !config.authorizedParties.includes(payload.azp)) throw new AppError(401, 'Unauthorized token origin');
-    const clerkUser = await getClerkUser(payload.sub);
-    const metadata = clerkUser.public_metadata ?? {};
-    // Clerk users without an explicit role are citizen accounts. Admin and
-    // worker access is granted only through Clerk public metadata.
-    const role = metadata.role ?? 'citizen';
+    let clerkUser = await getClerkUser(payload.sub);
+    let metadata = clerkUser.public_metadata ?? {};
+    let role = metadata.role;
+
+    if (!role) {
+      // Recheck Clerk without the short cache before assigning the safe
+      // default, so a newly assigned admin/worker role is never overwritten.
+      clerkUser = await getClerkUser(payload.sub, { fresh: true });
+      metadata = clerkUser.public_metadata ?? {};
+      role = metadata.role;
+    }
+
+    if (!role) {
+      clerkUser = await setClerkUserRole(payload.sub, 'citizen');
+      metadata = clerkUser.public_metadata ?? { role: 'citizen' };
+      role = 'citizen';
+    }
+
     if (!roles.has(role)) throw new AppError(403, 'Invalid account role');
     req.auth = { userId: payload.sub, role, metadata };
   } catch (error) {
