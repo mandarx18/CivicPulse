@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { SignIn, SignUp } from '@clerk/react'
 import { ArrowLeft, Info, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
@@ -47,7 +47,8 @@ function AuthShell({ title, subtitle, alternateText, alternateLabel, alternateTo
 export function SignInPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { signInLocal } = useCivicAuth()
+  const auth = useCivicAuth()
+  const { signInLocal } = auth
 
   const initialRole = ['citizen', 'admin', 'worker'].includes(searchParams.get('role'))
     ? searchParams.get('role')
@@ -57,6 +58,10 @@ export function SignInPage() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState(initialRole)
   const [error, setError] = useState('')
+
+  if (auth.isLoaded && auth.isSignedIn) {
+    return <Navigate to={auth.homePath} replace />
+  }
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -88,6 +93,7 @@ export function SignInPage() {
             routing="path"
             path="/sign-in"
             signUpUrl="/sign-up"
+            fallbackRedirectUrl="/sign-in"
             appearance={{
               variables: {
                 colorPrimary: '#0F172A',
@@ -196,12 +202,17 @@ export function SignInPage() {
 
 export function SignUpPage() {
   const navigate = useNavigate()
-  const { signUpLocal } = useCivicAuth()
+  const auth = useCivicAuth()
+  const { signUpLocal } = auth
 
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+
+  if (auth.isLoaded && auth.isSignedIn) {
+    return <Navigate to={auth.homePath} replace />
+  }
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -236,6 +247,7 @@ export function SignUpPage() {
             routing="path"
             path="/sign-up"
             signInUrl="/sign-in"
+            fallbackRedirectUrl="/sign-up"
             appearance={{
               variables: {
                 colorPrimary: '#0F172A',

@@ -19,8 +19,9 @@ async function authenticate(req, required) {
     if (payload.azp && !config.authorizedParties.includes(payload.azp)) throw new AppError(401, 'Unauthorized token origin');
     const clerkUser = await getClerkUser(payload.sub);
     const metadata = clerkUser.public_metadata ?? {};
-    const role = metadata.role;
-    if (!role) throw new AppError(403, 'Role has not been assigned by an administrator');
+    // Clerk users without an explicit role are citizen accounts. Admin and
+    // worker access is granted only through Clerk public metadata.
+    const role = metadata.role ?? 'citizen';
     if (!roles.has(role)) throw new AppError(403, 'Invalid account role');
     req.auth = { userId: payload.sub, role, metadata };
   } catch (error) {

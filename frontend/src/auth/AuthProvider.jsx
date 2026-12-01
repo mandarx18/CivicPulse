@@ -17,13 +17,16 @@ const ROLE_HOME = {
   worker: '/worker',
 }
 
+const VALID_ROLES = new Set(Object.keys(ROLE_HOME))
+
 function ClerkAuthBridge({ children }) {
   const { isLoaded, isSignedIn, userId, getToken } = useClerkAuth()
   const { user } = useClerkUser()
   const { signOut } = useClerkClient()
 
   const value = useMemo(() => {
-    const role = user?.publicMetadata?.role || null
+    const metadataRole = user?.publicMetadata?.role
+    const role = VALID_ROLES.has(metadataRole) ? metadataRole : isSignedIn ? 'citizen' : null
     return {
       mode: 'clerk',
       isLoaded,
