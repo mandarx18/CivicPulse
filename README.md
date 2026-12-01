@@ -4,23 +4,16 @@ CivicPulse combines a React/Vite citizen application with a Node.js API for civi
 
 ## Local setup
 
-Use the single ignored `.env` at the repository root for both applications.
+Use the single ignored `.env` at the repository root. The production-style command builds React and serves both the website and API from one Express process.
 
 ```bash
 npm install
-npm run dev
+npm install --prefix frontend
+npm run start:all
 ```
 
-In a second terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:5001/api`
+- Website: `http://localhost:5001`
+- API: `http://localhost:5001/api`
 
 Run [`supabase/setup.sql`](supabase/setup.sql) once in the Supabase SQL Editor. Set only the first Clerk user's `publicMetadata.role` to `admin`; after bootstrap, roles are managed through the admin API.
 

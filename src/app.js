@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { rateLimit } from 'express-rate-limit';
 import { ZodError } from 'zod';
 import { config } from './config.js';
@@ -13,8 +15,10 @@ import { syncUser } from './services/users.js';
 import { asyncRoute } from './lib/errors.js';
 
 export const app = express();
+const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const frontendDirectory = path.join(rootDirectory, 'frontend', 'dist');
 app.set('trust proxy', 1);
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(cors({ origin: config.FRONTEND_ORIGIN, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
@@ -28,7 +32,9 @@ app.use('/api/reports', reportsRouter);
 app.use('/api/admin', requireAuth, allowRoles('admin'), adminRouter);
 app.use('/api/worker', requireAuth, allowRoles('worker'), workerRouter);
 
-app.use((_req, _res, next) => next(new AppError(404, 'Route not found')));
+app.use('/api', (_req, _res, next) => next(new AppError(404, 'API route not found')));
+app.use(express.static(frontendDirectory));
+app.use((_req, res) => res.sendFile(path.join(frontendDirectory, 'index.html')));
 app.use((error, _req, res, _next) => {
   const status = error instanceof ZodError ? 400 : (error.status || 500);
   const message = error instanceof ZodError ? 'Invalid request data' : error.message;
