@@ -1,4 +1,4 @@
-# CivicPulse AI
+# CivicPulse AI.
 
 CivicPulse combines a React/Vite citizen application with a Node.js API for civic-issue reporting, Gemini classification, 50 m duplicate merging, priority ranking, worker assignment, and proof-of-resolution verification.
 
