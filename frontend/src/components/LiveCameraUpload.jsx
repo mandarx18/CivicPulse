@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlertCircle,
   Camera,
   CheckCircle2,
   RefreshCw,
   SwitchCamera,
   Trash2,
-  Upload,
   Video,
   VideoOff,
-  AlertCircle,
 } from 'lucide-react'
-
-const MAX_BYTES = 8 * 1024 * 1024
-const ALLOWED_TYPES = ['image/jpeg', 'image/png']
 
 function formatBytes(bytes) {
   if (!bytes) return '0 KB'
@@ -23,13 +19,10 @@ function formatBytes(bytes) {
 export function LiveCameraUpload({ file, captureMeta, onChange }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
-  const fileInputRef = useRef(null)
 
   const [cameraOpen, setCameraOpen] = useState(false)
   const [facingMode, setFacingMode] = useState('environment')
   const [cameraError, setCameraError] = useState('')
-  const [fileError, setFileError] = useState('')
-  const [dragActive, setDragActive] = useState(false)
 
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
 
@@ -56,11 +49,10 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
 
   const startCamera = async (requestedFacing = facingMode) => {
     setCameraError('')
-    setFileError('')
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError(
-        'Live camera streaming is unavailable in this browser context. Use the Upload Photo option below.'
+        'Live camera streaming is unavailable in this browser context. Open this page in a camera-enabled browser over HTTPS or localhost.'
       )
       return
     }
@@ -78,7 +70,6 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
       })
       streamRef.current = stream
       setCameraOpen(true)
-      // Attach stream after state renders the video element
       requestAnimationFrame(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream
@@ -88,8 +79,8 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
       const denied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError'
       setCameraError(
         denied
-          ? 'Camera permission was denied. Allow camera access in browser settings or upload a JPEG/PNG photo below.'
-          : 'No active camera device detected. You can still upload a JPEG/PNG photo from your device.'
+          ? 'Camera permission was denied. Allow camera access in your browser settings and try again.'
+          : 'No active camera device detected. Connect or enable a camera to capture live evidence.'
       )
       setCameraOpen(false)
     }
@@ -142,28 +133,6 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
     )
   }
 
-  const validateAndSelectFile = (candidate) => {
-    setFileError('')
-    setCameraError('')
-    if (!candidate) return
-
-    if (!ALLOWED_TYPES.includes(candidate.type)) {
-      setFileError('Invalid file type. Only JPEG (.jpg/.jpeg) and PNG (.png) images are accepted.')
-      return
-    }
-    if (candidate.size > MAX_BYTES) {
-      setFileError('File exceeds the 8 MB upload limit. Capture a fresh photo or choose a smaller image.')
-      return
-    }
-
-    stopCameraStream()
-    onChange(candidate, {
-      source: 'file-upload',
-      dimensions: null,
-      capturedAt: new Date().toLocaleTimeString(),
-    })
-  }
-
   return (
     <section
       aria-labelledby="live-camera-heading"
@@ -173,13 +142,14 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-civic-blue">
             <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-            Step 1 · Live Camera &amp; Upload
+            Step 1 · Live Camera Capture
           </span>
           <h2 id="live-camera-heading" className="mt-2 font-display text-lg font-bold text-navy-900">
-            Capture Live Photo or Upload Evidence
+            Capture Live Photo Evidence
           </h2>
           <p className="mt-1 text-xs text-slate-600">
-            JPEG or PNG up to 8 MB. Changing the photo invalidates any prior AI analysis draft.
+            Live camera capture only (auto-resized to 1280px max). Retaking invalidates any prior AI
+            analysis draft.
           </p>
         </div>
 
@@ -191,7 +161,7 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
               className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800"
             >
               <Video className="h-4 w-4" aria-hidden="true" />
-              Open Live Camera
+              {file ? 'Retake Live Photo' : 'Open Live Camera'}
             </button>
           ) : (
             <button
@@ -206,13 +176,13 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
         </div>
       </div>
 
-      {(cameraError || fileError) && (
+      {cameraError && (
         <div
           role="alert"
           className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-950"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-          <span>{cameraError || fileError}</span>
+          <span>{cameraError}</span>
         </div>
       )}
 
@@ -254,7 +224,7 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
         </div>
       )}
 
-      {/* Captured / Uploaded Photo Preview */}
+      {/* Captured Live Photo Preview */}
       {!cameraOpen && previewUrl && file && (
         <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
           <div className="relative max-h-72 overflow-hidden bg-slate-900">
@@ -265,7 +235,7 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
             />
             <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {captureMeta?.source === 'live-camera' ? 'Live Camera Capture' : 'Uploaded Image'}
+              Live Camera Capture
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-slate-700">
@@ -297,55 +267,17 @@ export function LiveCameraUpload({ file, captureMeta, onChange }) {
         </div>
       )}
 
-      {/* Upload Dropzone / Mobile Camera Input */}
-      {!cameraOpen && (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragActive(true)
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragActive(false)
-            const dropped = e.dataTransfer.files?.[0]
-            validateAndSelectFile(dropped)
-          }}
-          className={`mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
-            dragActive
-              ? 'border-civic-blue bg-sky-50'
-              : 'border-slate-300 bg-slate-50/70 hover:border-navy-900/40'
-          }`}
-        >
-          <Upload className="h-6 w-6 text-slate-500" aria-hidden="true" />
-          <p className="mt-2 text-sm font-semibold text-navy-900">
-            {file ? 'Replace with another JPEG/PNG photo' : 'Or upload / select photo from device'}
+      {/* Empty state prompting live camera capture */}
+      {!cameraOpen && !file && (
+        <div className="mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-8 text-center">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-navy-900 text-white">
+            <Camera className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <p className="mt-3 text-sm font-bold text-navy-900">Live Camera Ready</p>
+          <p className="mt-1 max-w-sm text-xs text-slate-600">
+            Click <strong>Open Live Camera</strong> to capture real-time photo evidence directly
+            from your device camera.
           </p>
-          <p className="mt-1 text-xs text-slate-600">
-            Drag and drop here, or choose a file (mobile devices can also launch native camera).
-          </p>
-
-          <input
-            ref={fileInputRef}
-            id="civic-photo-upload"
-            type="file"
-            accept="image/jpeg,image/png"
-            capture="environment"
-            onChange={(e) => {
-              validateAndSelectFile(e.target.files?.[0])
-              e.target.value = ''
-            }}
-            className="sr-only"
-          />
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="mt-3 inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 shadow-2xs hover:bg-slate-100"
-          >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            Browse / Device Camera
-          </button>
         </div>
       )}
     </section>
