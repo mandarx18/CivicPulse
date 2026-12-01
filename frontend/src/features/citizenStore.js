@@ -276,6 +276,7 @@ export async function analyzeCitizenReport({
   accuracy,
   locationSource,
   description,
+  lightChallenge = null,
   getToken,
 }) {
   let apiFailure = null
@@ -290,6 +291,9 @@ export async function analyzeCitizenReport({
     formData.append('location_source', locationSource)
     if (description) {
       formData.append('description', description)
+    }
+    if (lightChallenge) {
+      formData.append('lightChallenge', JSON.stringify(lightChallenge))
     }
 
     const data = await apiRequest('/reports/analyze', {
@@ -312,12 +316,16 @@ export async function analyzeCitizenReport({
 
   // Honest degraded mode: never fabricate CLIP confidence or fake AI categories
   const candidates = findLocalDuplicateCandidates(lat, lng, null)
+  const isScreenReplayBlocked = lightChallenge?.suspicionLevel === 'high'
+  const isScreenReplayWarning = !isScreenReplayBlocked && lightChallenge?.suspicionLevel === 'suspect'
   return {
     source: 'local-degraded',
     draft_id: `local_draft_${Date.now()}`,
     category: null,
     severity_suggestion: 3,
     reason: `${apiFailure}. Manual category selection is active (no fabricated AI scores).`,
+    is_screen_replay: isScreenReplayBlocked,
+    screen_replay_warning: isScreenReplayWarning,
     candidates,
     ai_available: false,
   }
@@ -332,6 +340,7 @@ export async function submitCitizenReport({
   accuracy,
   locationSource,
   description,
+  lightChallenge = null,
   getToken,
   isClerkMode,
 }) {
@@ -344,6 +353,7 @@ export async function submitCitizenReport({
     formData.append('category', CATEGORY_TO_API[category] || category)
     if (description) formData.append('description', description)
     if (accuracy !== null && accuracy !== undefined) formData.append('gpsAccuracy', String(accuracy))
+    if (lightChallenge) formData.append('lightChallenge', JSON.stringify(lightChallenge))
     const data = await apiRequest('/reports', {
       method: 'POST',
       body: formData,

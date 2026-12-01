@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidCivicClassification } from '../src/lib/gemini.js';
+import {
+  isFlatDepthDetected,
+  isFlatDepthSuspect,
+  isScreenReplayDetected,
+  isScreenReplaySuspect,
+  isValidCivicClassification,
+} from '../src/lib/gemini.js';
 
 test('isValidCivicClassification blocks non-civic images and allows valid civic issues', () => {
   assert.equal(
@@ -45,4 +51,48 @@ test('isValidCivicClassification blocks non-civic images and allows valid civic 
     }),
     true
   );
+});
+
+test('isScreenReplayDetected and isScreenReplaySuspect enforce tiered AI replay thresholds', () => {
+  assert.equal(
+    isScreenReplayDetected({
+      isScreenCapture: true,
+      screenReplayConfidence: 0.88,
+      replayReason: 'Smartphone bezel and LCD pixel moire lines visible.',
+    }),
+    true
+  );
+
+  assert.equal(
+    isScreenReplayDetected({ isScreenCapture: true, screenReplayConfidence: 0.45 }),
+    false
+  );
+  assert.equal(
+    isScreenReplaySuspect({ isScreenCapture: true, screenReplayConfidence: 0.45 }),
+    true
+  );
+
+  assert.equal(
+    isScreenReplayDetected({ isScreenCapture: false, screenReplayConfidence: 0.1 }),
+    false
+  );
+  assert.equal(
+    isScreenReplaySuspect({ isScreenCapture: false, screenReplayConfidence: 0.1 }),
+    false
+  );
+});
+
+test('isFlatDepthDetected and isFlatDepthSuspect validate AI 3D scene depth flags', () => {
+  assert.equal(
+    isFlatDepthDetected({
+      isFlatReplay: true,
+      depthConfidence: 0.85,
+      depthAnalysis: 'Uniform focal plane with tilted monitor skew.',
+    }),
+    true
+  );
+
+  assert.equal(isFlatDepthDetected({ isFlatReplay: true, depthConfidence: 0.48 }), false);
+  assert.equal(isFlatDepthSuspect({ isFlatReplay: true, depthConfidence: 0.48 }), true);
+  assert.equal(isFlatDepthDetected({ isFlatReplay: false, depthConfidence: 0.92 }), false);
 });

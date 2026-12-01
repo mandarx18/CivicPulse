@@ -3,7 +3,14 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { asyncRoute, AppError } from '../lib/errors.js';
 import { distanceMeters, priorityScore } from '../lib/geo.js';
-import { classifyImage, isValidCivicClassification } from '../lib/gemini.js';
+import {
+  classifyImage,
+  isFlatDepthDetected,
+  isFlatDepthSuspect,
+  isScreenReplayDetected,
+  isScreenReplaySuspect,
+  isValidCivicClassification,
+} from '../lib/gemini.js';
 import { signedPhotoUrl, supabase, unwrap } from '../lib/supabase.js';
 import { optionalAuth, requireAuth, allowRoles } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
@@ -22,6 +29,36 @@ const reportInput = z.object({
 });
 
 const analyzeInput = reportInput.pick({ lat: true, lng: true, description: true });
+
+const lightChallengeSchema = z.object({
+  supported: z.boolean().optional(),
+  method: z.enum(['torch', 'screen-flash', 'none']).optional(),
+  glareDetected: z.boolean().optional(),
+  suspicionLevel: z.enum(['clear', 'suspect', 'high', 'unsupported']).optional(),
+  specularRatio: z.number().min(0).max(1).optional(),
+  peakDelta: z.number().min(-255).max(255).optional(),
+  flashDurationSec: z.number().min(0).max(30).optional(),
+  depthCheck: z
+    .object({
+      depthCheckSupported: z.boolean().optional(),
+      depthStatus: z.enum(['3d-parallax', 'planar-rigid', 'static', 'unsupported']).optional(),
+      motionMagnitude: z.number().optional(),
+      parallaxVariance: z.number().optional(),
+      summary: z.string().max(400).optional(),
+    })
+    .optional(),
+});
+
+function parseLightChallenge(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(raw);
+    const result = lightChallengeSchema.safeParse(parsed);
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
 
 async function nearbyIssues(lat, lng, category) {
   const delta = 0.001;
@@ -45,13 +82,39 @@ async function uploadPhoto(file, folder) {
 router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (req, res) => {
   if (!req.file) throw new AppError(400, 'Photo is required');
   const input = analyzeInput.parse(req.body);
+  const lightChallenge = parseLightChallenge(req.body?.lightChallenge);
   const ai = await classifyImage(req.file, input.description);
   const isCivicIssue = isValidCivicClassification(ai);
-  const candidates = isCivicIssue ? await nearbyIssues(input.lat, input.lng, ai.category) : [];
+  const isScreenReplayBlocked =
+    isScreenReplayDetected(ai) ||
+    isFlatDepthDetected(ai) ||
+    lightChallenge?.suspicionLevel === 'high';
+  const isScreenReplayWarning =
+    !isScreenReplayBlocked &&
+    (isScreenReplaySuspect(ai) ||
+      isFlatDepthSuspect(ai) ||
+      lightChallenge?.suspicionLevel === 'suspect' ||
+      lightChallenge?.depthCheck?.depthStatus === 'planar-rigid');
+  const candidates =
+    isCivicIssue && !isScreenReplayBlocked ? await nearbyIssues(input.lat, input.lng, ai.category) : [];
   res.json({
     draft_id: randomUUID(), category: ai.category, severity_suggestion: ai.severity,
     confidence: ai.confidence, reason: ai.reason, ai_available: true,
     is_civic_issue: isCivicIssue,
+    is_screen_replay: isScreenReplayBlocked,
+    screen_replay_warning: isScreenReplayWarning,
+    screen_replay_confidence: ai.screenReplayConfidence ?? null,
+    replay_reason: ai.replayReason || null,
+    is_flat_replay: Boolean(ai.isFlatReplay),
+    depth_confidence: ai.depthConfidence ?? null,
+    depth_analysis: ai.depthAnalysis || null,
+    liveness_status: isScreenReplayBlocked
+      ? 'blocked'
+      : isScreenReplayWarning
+        ? 'warning'
+        : lightChallenge?.supported
+          ? 'passed'
+          : 'unsupported',
     candidates: candidates.map((item) => ({
       incident_id: item.id, category: item.category, distance_m: item.distance_m,
       reporter_count: item.report_count, status: item.status, description: item.ai_reason
@@ -62,6 +125,7 @@ router.post('/analyze', optionalAuth, upload.single('photo'), asyncRoute(async (
 router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, res) => {
   if (!req.file) throw new AppError(400, 'Photo is required');
   const input = reportInput.parse(req.body);
+  const lightChallenge = parseLightChallenge(req.body?.lightChallenge);
   const recent = unwrap(await supabase.from('reports').select('id').eq('device_hash', input.deviceHash).gte('created_at', new Date(Date.now() - 3_600_000).toISOString()), 'Could not check report limit');
   if (recent.length >= 5) throw new AppError(429, 'Hourly report limit reached');
 
@@ -71,6 +135,18 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
     throw new AppError(
       422,
       ai.reason || 'Photo does not depict a civic infrastructure issue. Capture a valid civic issue photo to submit.'
+    );
+  }
+  if (
+    isScreenReplayDetected(ai) ||
+    isFlatDepthDetected(ai) ||
+    lightChallenge?.suspicionLevel === 'high'
+  ) {
+    throw new AppError(
+      422,
+      ai.replayReason ||
+        ai.depthAnalysis ||
+        'Screen display or flat 2D replay detected. Please capture a live 3D on-site photo directly rather than pointing the camera at another screen.'
     );
   }
   if (input.category) ai.category = input.category;
@@ -93,7 +169,12 @@ router.post('/', optionalAuth, upload.single('photo'), asyncRoute(async (req, re
       severity: ai.severity,
       ai_reason: ai.reason,
       ai_confidence: ai.confidence,
-      needs_review: ai.confidence < 0.7,
+      needs_review:
+        ai.confidence < 0.7 ||
+        isScreenReplaySuspect(ai) ||
+        isFlatDepthSuspect(ai) ||
+        lightChallenge?.suspicionLevel === 'suspect' ||
+        lightChallenge?.depthCheck?.depthStatus === 'planar-rigid',
       lat: input.lat,
       lng: input.lng,
       priority_score: priorityScore(ai.severity, 1, new Date())

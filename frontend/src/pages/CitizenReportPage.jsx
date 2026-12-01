@@ -79,6 +79,7 @@ export function CitizenReportPage() {
         accuracy: location.accuracy,
         locationSource: location.source,
         description,
+        lightChallenge: captureMeta?.livenessCheck || null,
         getToken,
         isClerkMode,
       })
@@ -104,6 +105,16 @@ export function CitizenReportPage() {
         ))
   )
 
+  const isScreenReplayBlocked = Boolean(
+    captureMeta?.livenessCheck?.suspicionLevel === 'high' || analysisDraft?.is_screen_replay
+  )
+
+  const isScreenReplayWarning = Boolean(
+    !isScreenReplayBlocked &&
+      (captureMeta?.livenessCheck?.suspicionLevel === 'suspect' ||
+        analysisDraft?.screen_replay_warning)
+  )
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (submitting) return
@@ -126,6 +137,12 @@ export function CitizenReportPage() {
       )
       return
     }
+    if (isScreenReplayBlocked) {
+      setSubmitError(
+        'Screen glare or display replay detected. Retake a genuine on-site live photo without pointing at another screen.'
+      )
+      return
+    }
     if (!selectedCategory) {
       setSubmitError('Select an issue category.')
       return
@@ -144,6 +161,7 @@ export function CitizenReportPage() {
         accuracy: location.accuracy,
         locationSource: location.source,
         description,
+        lightChallenge: captureMeta?.livenessCheck || null,
         getToken,
         isClerkMode,
       })
@@ -224,6 +242,7 @@ export function CitizenReportPage() {
             file={file}
             captureMeta={captureMeta}
             onChange={handleFileChange}
+            enableLightChallenge
           />
           <LiveGpsAttendance
             location={location}
@@ -319,7 +338,56 @@ export function CitizenReportPage() {
                     )}
                   </div>
 
-                  {!isNonCivicIssue && (
+                  {analysisDraft.depth_analysis && (
+                    <div className="rounded-xl border-2 border-[#D9DFE7] bg-[#F8F9FB] p-3 text-xs text-[#0E1116]">
+                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#566070]">
+                        AI 3D Depth &amp; Scene Check
+                        {analysisDraft.depth_confidence !== null &&
+                          analysisDraft.depth_confidence !== undefined &&
+                          ` · Confidence ${Math.round(Number(analysisDraft.depth_confidence) * 100)}%`}
+                      </p>
+                      <p className="mt-1 leading-relaxed text-[#3A4352]">
+                        {analysisDraft.depth_analysis}
+                      </p>
+                    </div>
+                  )}
+
+                  {isScreenReplayBlocked && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border-2 border-[#E5392F] bg-[#FEF2F2] p-3.5 text-xs text-[#7F1D1D]"
+                    >
+                      <p className="font-display text-[13px] font-extrabold">
+                        Screen Display Replay Detected — Submission Blocked
+                      </p>
+                      <p className="mt-1 leading-relaxed">
+                        {analysisDraft?.replay_reason ||
+                          analysisDraft?.depth_analysis ||
+                          captureMeta?.livenessCheck?.summary ||
+                          'Flash reflection, 3D depth, or AI inspection detected a photo of another phone or monitor screen.'}
+                      </p>
+                      <p className="mt-2 font-bold text-[#991B1B]">
+                        Retake a genuine on-site live photo directly outdoors to unlock submission.
+                      </p>
+                    </div>
+                  )}
+
+                  {isScreenReplayWarning && (
+                    <div
+                      role="status"
+                      className="rounded-xl border-2 border-[#F97316] bg-[#FFF0E3] p-3.5 text-xs text-[#7C2D12]"
+                    >
+                      <p className="font-display text-[13px] font-extrabold">
+                        Possible Screen Replay Warning (Officer Review Flagged)
+                      </p>
+                      <p className="mt-1 leading-relaxed">
+                        {analysisDraft?.replay_reason ||
+                          'AI vision flagged mild screen-like indicators. You may still submit, and the Ward Officer will see this report flagged for review.'}
+                      </p>
+                    </div>
+                  )}
+
+                  {!isNonCivicIssue && !isScreenReplayBlocked && (
                     <>
                       <div>
                         <label htmlFor="category-select" className="block text-xs font-bold text-[#0E1116]">
@@ -438,7 +506,7 @@ export function CitizenReportPage() {
 
               <button
                 type="submit"
-                disabled={!analysisDraft || submitting || isNonCivicIssue}
+                disabled={!analysisDraft || submitting || isNonCivicIssue || isScreenReplayBlocked}
                 className="cp-btn p mt-5 w-full"
               >
                 {submitting ? (
@@ -450,9 +518,11 @@ export function CitizenReportPage() {
                   ? 'Submitting Report...'
                   : isNonCivicIssue
                     ? 'Blocked — Not a Civic Issue'
-                    : duplicateChoice
-                      ? 'Confirm & Link to Existing Incident'
-                      : 'Submit New Issue Report'}
+                    : isScreenReplayBlocked
+                      ? 'Blocked — Screen Replay Detected'
+                      : duplicateChoice
+                        ? 'Confirm & Link to Existing Incident'
+                        : 'Submit New Issue Report'}
               </button>
             </div>
           </section>
