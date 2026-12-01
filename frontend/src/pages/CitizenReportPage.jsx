@@ -66,7 +66,7 @@ export function CitizenReportPage() {
 
   const handleAnalyze = async () => {
     if (!file || !location) {
-      setSubmitError('Capture or upload a photo and lock GPS/map location before analyzing.')
+      setSubmitError('Capture a live photo and lock GPS/map location before analyzing.')
       return
     }
     setSubmitError('')
@@ -100,7 +100,7 @@ export function CitizenReportPage() {
     if (submitting) return
 
     if (!file) {
-      setSubmitError('Please capture a live photo or upload a JPEG/PNG image first.')
+      setSubmitError('Please capture a live photo using the camera first.')
       return
     }
     if (!location) {
