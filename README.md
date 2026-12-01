@@ -1,23 +1,45 @@
 # CivicPulse AI
 
-**Team Code Breakers** (`26NGB20015`) · Next Gen Buildathon Chapter 2 · Domain 02
+CivicPulse combines a React/Vite citizen application with a Node.js API for civic-issue reporting, Gemini classification, 50 m duplicate merging, priority ranking, worker assignment, and proof-of-resolution verification.
 
-CivicPulse AI links citizen civic issue reporting, local CLIP classification, 50m Haversine + visual duplicate grouping, deterministic `40:30:30` priority ranking, and AI-assisted Proof-of-Resolution into one accountable municipal workflow.
+## Local setup
 
-## Frontend Quick Start
+Use the single ignored `.env` at the repository root for both applications.
 
 ```bash
-cd frontend
-cp .env.example .env
 npm install
 npm run dev
 ```
 
-### Authentication (`@clerk/react`)
-- Set `VITE_CLERK_PUBLISHABLE_KEY` in `frontend/.env` to enable live Clerk `<SignIn />` and `<SignUp />` components on `/sign-in` and `/sign-up`.
-- Without `VITE_CLERK_PUBLISHABLE_KEY`, the landing page and `/sign-in` / `/sign-up` routes run in **Local Preview Mode** so you can inspect the UI and role flows immediately.
+In a second terminal:
 
-## Routes Implemented
-- `/` — CivicPulse AI landing page (with **Log In** & **Sign Up** actions, interactive `40:30:30` priority formula preview, 6-step workflow, role portals, and security/AI architecture overview)
-- `/sign-in/*`, `/sign-up/*` — Clerk authentication routes (with accessible local preview fallback)
-- `/report`, `/my-issues`, `/admin`, `/worker` — Role portal route shells aligned with the PRD API contract
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:5001/api`
+
+Run [`supabase/setup.sql`](supabase/setup.sql) once in the Supabase SQL Editor. Set only the first Clerk user's `publicMetadata.role` to `admin`; after bootstrap, roles are managed through the admin API.
+
+## API routes
+
+| Method | Route | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | Public | Health check |
+| GET | `/api/me` | Signed in | Current role |
+| POST | `/api/reports/analyze` | Public / signed in | Analyze photo and nearby duplicates |
+| POST | `/api/reports` | Public / citizen | Submit and classify report |
+| GET | `/api/reports/track/:token` | Ticket holder | Track report |
+| GET | `/api/reports/mine` | Citizen | Citizen reports |
+| GET | `/api/admin/issues` | Admin | Ranked queue |
+| GET | `/api/admin/users` | Admin | Clerk users and roles |
+| PATCH | `/api/admin/users/:clerkUserId/role` | Admin | Assign role |
+| POST | `/api/admin/issues/:id/assign` | Admin | Assign worker |
+| GET | `/api/worker/tasks` | Worker | Assigned tasks |
+| POST | `/api/worker/tasks/:id/start` | Worker | Start task |
+| POST | `/api/worker/tasks/:id/verify` | Worker | Upload proof of resolution |
+
+Photos are multipart form data using field name `photo`. Storage is private and the API returns short-lived signed URLs. Backend secrets must never use a `VITE_` prefix or be committed.
