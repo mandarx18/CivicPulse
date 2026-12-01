@@ -161,24 +161,23 @@ export function CitizenReportPage() {
 
   return (
     <CitizenDashboardLayout>
-      <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+      {/* Hero-style Page Header */}
+      <div className="mb-7 flex flex-col justify-between gap-4 border-b-2 border-[#0E1116] pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-civic-blue">
-            Citizen Dashboard · Page 1
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
-            Live Camera Report &amp; GPS Attendance
+          <span className="cp-live">
+            <i />
+            Citizen Portal · Page 1
+          </span>
+          <h1 className="mt-4 text-3xl font-black tracking-tight text-[#0E1116] sm:text-4xl">
+            Live Camera Report &amp; <span className="cp-hl">GPS attendance</span>.
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#3A4352]">
             Capture live photo evidence, verify your GPS attendance coordinates, check for 50m
-            duplicates, and submit.
+            duplicates, and submit straight to ward triage.
           </p>
         </div>
 
-        <Link
-          to="/my-issues"
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50"
-        >
+        <Link to="/my-issues" className="cp-btn g sm shrink-0">
           View Reported Issue Status
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
@@ -187,39 +186,40 @@ export function CitizenReportPage() {
       {submittedResult && (
         <div
           role="status"
-          className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-emerald-950 sm:flex-row sm:items-center"
+          className="cp-card raised mb-7 bg-[#E6F7EC] p-5 text-[#0E1116]"
         >
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-extrabold">
-                {submittedResult.linked
-                  ? 'Linked to Existing Nearby Incident'
-                  : 'Civic Issue Report Submitted'}
-              </p>
-              <p className="mt-1 text-xs text-emerald-900">
-                Tracking Code:{' '}
-                <span className="rounded bg-white px-2 py-0.5 font-mono font-bold text-navy-900">
-                  {submittedResult.tracking_code}
-                </span>{' '}
-                · Current Status: <strong>{submittedResult.status}</strong>
-                {submittedResult.source === 'local-demo' && ' · Saved as DEMO RECORD'}
-              </p>
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3.5">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#0E1116] bg-[#FFD60A] text-[#0E1116]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-display text-base font-black">
+                  {submittedResult.linked
+                    ? 'Linked to Existing Nearby Incident'
+                    : 'Civic Issue Report Submitted'}
+                </p>
+                <p className="mt-1 text-xs text-[#0F7A38]">
+                  Tracking Code:{' '}
+                  <span className="rounded-md border border-[#0E1116] bg-white px-2 py-0.5 font-mono font-bold text-[#0E1116]">
+                    {submittedResult.tracking_code}
+                  </span>{' '}
+                  · Current Status: <strong>{submittedResult.status}</strong>
+                  {submittedResult.source === 'local-demo' && ' · Saved as DEMO RECORD'}
+                </p>
+              </div>
             </div>
+            <Link to="/my-issues" className="cp-btn p sm shrink-0">
+              Track Status on Page 2
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
-          <Link
-            to="/my-issues"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-navy-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-navy-800"
-          >
-            Track Status on Page 2
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
         {/* Left column: Live Camera + Live GPS Attendance */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="cp-child-surface space-y-6 lg:col-span-7">
           <LiveCameraUpload
             file={file}
             captureMeta={captureMeta}
@@ -235,223 +235,226 @@ export function CitizenReportPage() {
         <div className="space-y-6 lg:col-span-5">
           <section
             aria-labelledby="details-submit-heading"
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 lg:sticky lg:top-32"
+            className="cp-card raised lg:sticky lg:top-36"
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-navy-900">
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              Step 3 · Category, Duplicates &amp; Submit
-            </span>
-            <h2
-              id="details-submit-heading"
-              className="mt-2 font-display text-lg font-bold text-navy-900"
-            >
-              Classify &amp; Verify Nearby Issues
-            </h2>
+            <div className="cp-hazard-bar" aria-hidden="true" />
+            <div className="p-5 sm:p-6">
+              <span className="cp-eyebrow">
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                Step 3 · Category, Duplicates &amp; Submit
+              </span>
+              <h2
+                id="details-submit-heading"
+                className="mt-3 text-xl font-black text-[#0E1116]"
+              >
+                Classify &amp; Verify Nearby Issues
+              </h2>
 
-            <div className="mt-4">
-              <div className="flex items-center justify-between">
-                <label htmlFor="issue-description" className="text-xs font-bold text-navy-900">
-                  Optional Description
-                </label>
-                <span className="font-mono text-[11px] text-slate-500">
-                  {description.length} / 1000
-                </span>
-              </div>
-              <textarea
-                id="issue-description"
-                rows={3}
-                maxLength={1000}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe landmark, obstruction, or safety risk (optional)..."
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-400"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAnalyze}
-              disabled={!file || !location || analyzing}
-              className="mt-4 inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-navy-900 bg-white px-4 py-2.5 text-sm font-bold text-navy-900 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {analyzing ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Cpu className="h-4 w-4 text-civic-blue" aria-hidden="true" />
-              )}
-              {analyzing ? 'Analyzing Photo & 50m Radius...' : 'Analyze Photo & Check Duplicates'}
-            </button>
-
-            {(!file || !location) && (
-              <p className="mt-2 text-center text-[11px] text-slate-500">
-                Complete Step 1 (Photo) and Step 2 (GPS/Map Pin) to enable analysis.
-              </p>
-            )}
-
-            {/* Analysis Results + Manual Category Confirmation */}
-            {analysisDraft && (
-              <div className="mt-5 space-y-4 border-t border-slate-200 pt-5">
-                <div
-                  role={isNonCivicIssue ? 'alert' : undefined}
-                  className={`rounded-xl border p-3.5 text-xs ${
-                    isNonCivicIssue
-                      ? 'border-red-300 bg-red-50 text-red-950'
-                      : analysisDraft.source === 'api' && analysisDraft.ai_available !== false
-                        ? 'border-sky-200 bg-sky-50 text-sky-950'
-                        : 'border-amber-200 bg-amber-50 text-amber-950'
-                  }`}
-                >
-                  <p className="font-bold">
-                    {isNonCivicIssue
-                      ? 'Not a Civic Infrastructure Issue — Submission Blocked'
-                      : analysisDraft.source === 'api' && analysisDraft.ai_available !== false
-                        ? 'CLIP Category Suggestion'
-                        : 'AI Unavailable — Manual Category Mode'}
-                  </p>
-                  <p className="mt-1 leading-relaxed">{analysisDraft.reason}</p>
-                  {isNonCivicIssue && (
-                    <p className="mt-2 font-semibold text-red-900">
-                      Retake a live photo of an actual civic issue (pothole, garbage, waterlogging,
-                      streetlight, road damage, or sewage) and re-analyze to unlock submission.
-                    </p>
-                  )}
+              <div className="mt-4">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="issue-description" className="text-xs font-bold text-[#0E1116]">
+                    Optional Description
+                  </label>
+                  <span className="font-mono text-[11px] font-medium text-[#566070]">
+                    {description.length} / 1000
+                  </span>
                 </div>
+                <textarea
+                  id="issue-description"
+                  rows={3}
+                  maxLength={1000}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe landmark, obstruction, or safety risk (optional)..."
+                  className="mt-1.5 w-full rounded-xl border-2 border-[#D9DFE7] bg-[#FAFBFC] px-3.5 py-2.5 text-sm text-[#0E1116] placeholder:text-[#566070] focus:border-[#0E1116] focus:bg-white focus:outline-none"
+                />
+              </div>
 
-                {!isNonCivicIssue && (
-                  <>
-                    <div>
-                      <label htmlFor="category-select" className="block text-xs font-bold text-navy-900">
-                        Confirm Issue Category
-                      </label>
-                      <select
-                        id="category-select"
-                        value={selectedCategory}
-                        onChange={(e) => setSelectedCategory(e.target.value)}
-                        className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-navy-900"
-                      >
-                        {ALL_CATEGORIES.map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.label}
-                          </option>
-                        ))}
-                      </select>
-                      <p className="mt-1.5 text-[11px] text-slate-600">
-                        Suggested rule-based severity:{' '}
-                        <strong className="text-navy-900">
-                          {suggestedSeverity}/5 ({SEVERITY_RUBRIC[suggestedSeverity]})
-                        </strong>{' '}
-                        — confirmed by ward officer.
+              <button
+                type="button"
+                onClick={handleAnalyze}
+                disabled={!file || !location || analyzing}
+                className="cp-btn g mt-4 w-full"
+              >
+                {analyzing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Cpu className="h-4 w-4 text-[#0E1116]" aria-hidden="true" />
+                )}
+                {analyzing ? 'Analyzing Photo & 50m Radius...' : 'Analyze Photo & Check Duplicates'}
+              </button>
+
+              {(!file || !location) && (
+                <p className="mt-2.5 text-center font-mono text-[11px] text-[#566070]">
+                  Complete Step 1 (Photo) and Step 2 (GPS/Map Pin) to enable analysis.
+                </p>
+              )}
+
+              {/* Analysis Results + Manual Category Confirmation */}
+              {analysisDraft && (
+                <div className="mt-5 space-y-4 border-t-2 border-dashed border-[#D9DFE7] pt-5">
+                  <div
+                    role={isNonCivicIssue ? 'alert' : undefined}
+                    className={`rounded-xl border-2 p-3.5 text-xs ${
+                      isNonCivicIssue
+                        ? 'border-[#E5392F] bg-[#FEF2F2] text-[#7F1D1D]'
+                        : analysisDraft.source === 'api' && analysisDraft.ai_available !== false
+                          ? 'border-[#0E1116] bg-[#FFF4B0]/60 text-[#0E1116]'
+                          : 'border-[#F97316] bg-[#FFF0E3] text-[#7C2D12]'
+                    }`}
+                  >
+                    <p className="font-display text-[13px] font-extrabold">
+                      {isNonCivicIssue
+                        ? 'Not a Civic Infrastructure Issue — Submission Blocked'
+                        : analysisDraft.source === 'api' && analysisDraft.ai_available !== false
+                          ? 'CLIP Category Suggestion'
+                          : 'AI Unavailable — Manual Category Mode'}
+                    </p>
+                    <p className="mt-1 leading-relaxed">{analysisDraft.reason}</p>
+                    {isNonCivicIssue && (
+                      <p className="mt-2 font-bold text-[#991B1B]">
+                        Retake a live photo of an actual civic issue (pothole, garbage, waterlogging,
+                        streetlight, road damage, or sewage) and re-analyze to unlock submission.
                       </p>
-                    </div>
+                    )}
+                  </div>
 
-                    {/* 50m Duplicate Candidates */}
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                      <div className="flex items-center gap-2 text-xs font-bold text-navy-900">
-                        <CopyCheck className="h-4 w-4 text-civic-blue" aria-hidden="true" />
-                        <span>
-                          50m Duplicate Check ({analysisDraft.candidates?.length || 0} candidate
-                          {analysisDraft.candidates?.length === 1 ? '' : 's'})
-                        </span>
+                  {!isNonCivicIssue && (
+                    <>
+                      <div>
+                        <label htmlFor="category-select" className="block text-xs font-bold text-[#0E1116]">
+                          Confirm Issue Category
+                        </label>
+                        <select
+                          id="category-select"
+                          value={selectedCategory}
+                          onChange={(e) => setSelectedCategory(e.target.value)}
+                          className="mt-1.5 block min-h-[46px] w-full rounded-xl border-2 border-[#0E1116] bg-white px-3 py-2 text-sm font-bold text-[#0E1116]"
+                        >
+                          {ALL_CATEGORIES.map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.label}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="mt-1.5 text-[11.5px] text-[#566070]">
+                          Suggested rule-based severity:{' '}
+                          <strong className="text-[#0E1116]">
+                            {suggestedSeverity}/5 ({SEVERITY_RUBRIC[suggestedSeverity]})
+                          </strong>{' '}
+                          — confirmed by ward officer.
+                        </p>
                       </div>
 
-                      {analysisDraft.candidates?.length > 0 ? (
-                        <div className="mt-3 space-y-2.5">
-                          <p className="text-[11px] text-slate-600">
-                            Confirm if your photo matches an active nearby incident, or keep as a separate
-                            report:
-                          </p>
-                          {analysisDraft.candidates.map((cand) => (
+                      {/* 50m Duplicate Candidates */}
+                      <div className="rounded-xl border-2 border-[#D9DFE7] bg-[#F8F9FB] p-4">
+                        <div className="flex items-center gap-2 text-xs font-extrabold text-[#0E1116]">
+                          <CopyCheck className="h-4 w-4 text-[#0E1116]" aria-hidden="true" />
+                          <span>
+                            50m Duplicate Check ({analysisDraft.candidates?.length || 0} candidate
+                            {analysisDraft.candidates?.length === 1 ? '' : 's'})
+                          </span>
+                        </div>
+
+                        {analysisDraft.candidates?.length > 0 ? (
+                          <div className="mt-3 space-y-2.5">
+                            <p className="text-[11.5px] text-[#566070]">
+                              Confirm if your photo matches an active nearby incident, or keep as a separate
+                              report:
+                            </p>
+                            {analysisDraft.candidates.map((cand) => (
+                              <label
+                                key={cand.incident_id}
+                                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border-2 p-3 text-xs transition-colors ${
+                                  duplicateChoice === cand.incident_id
+                                    ? 'border-[#0E1116] bg-[#FFF4B0]/50'
+                                    : 'border-[#D9DFE7] bg-white hover:border-[#0E1116]'
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name="duplicate-choice"
+                                  checked={duplicateChoice === cand.incident_id}
+                                  onChange={() => setDuplicateChoice(cand.incident_id)}
+                                  className="mt-0.5 accent-[#0E1116]"
+                                />
+                                <div className="flex-1">
+                                  <div className="flex flex-wrap items-center justify-between gap-1">
+                                    <span className="font-mono font-bold text-[#0E1116]">
+                                      {cand.tracking_code}
+                                    </span>
+                                    <span className="rounded-full border border-[#0E1116] bg-[#FFD60A] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#0E1116]">
+                                      {cand.distance_m}m away
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 text-[#566070]">
+                                    Status: <strong className="text-[#0E1116]">{cand.status}</strong> ·{' '}
+                                    {cand.reporter_count} unique reporters
+                                    {cand.cosine_similarity !== null &&
+                                      ` · Cosine ${Number(cand.cosine_similarity).toFixed(2)}`}
+                                  </p>
+                                </div>
+                              </label>
+                            ))}
+
                             <label
-                              key={cand.incident_id}
-                              className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-xs transition-colors ${
-                                duplicateChoice === cand.incident_id
-                                  ? 'border-navy-900 bg-white ring-1 ring-navy-900'
-                                  : 'border-slate-200 bg-white hover:border-slate-300'
+                              className={`flex cursor-pointer items-center gap-2.5 rounded-xl border-2 p-3 text-xs font-bold ${
+                                duplicateChoice === null
+                                  ? 'border-[#0E1116] bg-[#FFF4B0]/50 text-[#0E1116]'
+                                  : 'border-[#D9DFE7] bg-white text-[#566070]'
                               }`}
                             >
                               <input
                                 type="radio"
                                 name="duplicate-choice"
-                                checked={duplicateChoice === cand.incident_id}
-                                onChange={() => setDuplicateChoice(cand.incident_id)}
-                                className="mt-0.5 accent-navy-900"
+                                checked={duplicateChoice === null}
+                                onChange={() => setDuplicateChoice(null)}
+                                className="accent-[#0E1116]"
                               />
-                              <div className="flex-1">
-                                <div className="flex flex-wrap items-center justify-between gap-1">
-                                  <span className="font-mono font-bold text-navy-900">
-                                    {cand.tracking_code}
-                                  </span>
-                                  <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-900">
-                                    {cand.distance_m}m away
-                                  </span>
-                                </div>
-                                <p className="mt-1 text-slate-600">
-                                  Status: <strong>{cand.status}</strong> · {cand.reporter_count} unique
-                                  reporters
-                                  {cand.cosine_similarity !== null &&
-                                    ` · Cosine ${Number(cand.cosine_similarity).toFixed(2)}`}
-                                </p>
-                              </div>
+                              <span>Report as a separate new incident</span>
                             </label>
-                          ))}
-
-                          <label
-                            className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-3 text-xs font-semibold ${
-                              duplicateChoice === null
-                                ? 'border-navy-900 bg-white ring-1 ring-navy-900'
-                                : 'border-slate-200 bg-white'
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name="duplicate-choice"
-                              checked={duplicateChoice === null}
-                              onChange={() => setDuplicateChoice(null)}
-                              className="accent-navy-900"
-                            />
-                            <span>Report as a separate new incident</span>
-                          </label>
-                        </div>
-                      ) : (
-                        <p className="mt-2 text-xs text-slate-600">
-                          No active matching incidents found within 50m. A new tracking code will be
-                          issued on submit.
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {submitError && (
-              <div
-                role="alert"
-                className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-900"
-              >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{submitError}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={!analysisDraft || submitting || isNonCivicIssue}
-              className="mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden="true" />
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-xs text-[#566070]">
+                            No active matching incidents found within 50m. A new tracking code will be
+                            issued on submit.
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
               )}
-              {submitting
-                ? 'Submitting Report...'
-                : isNonCivicIssue
-                  ? 'Blocked — Not a Civic Issue'
-                  : duplicateChoice
-                    ? 'Confirm & Link to Existing Incident'
-                    : 'Submit New Issue Report'}
-            </button>
+
+              {submitError && (
+                <div
+                  role="alert"
+                  className="mt-4 flex items-start gap-2 rounded-xl border-2 border-[#E5392F] bg-[#FEF2F2] p-3 text-xs font-bold text-[#7F1D1D]"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={!analysisDraft || submitting || isNonCivicIssue}
+                className="cp-btn p mt-5 w-full"
+              >
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                )}
+                {submitting
+                  ? 'Submitting Report...'
+                  : isNonCivicIssue
+                    ? 'Blocked — Not a Civic Issue'
+                    : duplicateChoice
+                      ? 'Confirm & Link to Existing Incident'
+                      : 'Submit New Issue Report'}
+              </button>
+            </div>
           </section>
         </div>
       </form>

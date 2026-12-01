@@ -22,11 +22,11 @@ import {
 } from '../features/citizenStore'
 
 const STATUS_BADGE = {
-  Reported: 'border-slate-300 bg-slate-100 text-slate-800',
-  Assigned: 'border-sky-200 bg-sky-50 text-sky-900',
-  'In Progress': 'border-amber-300 bg-amber-50 text-amber-900',
-  'Verification Pending': 'border-amber-400 bg-amber-100 text-amber-950',
-  Resolved: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+  Reported: 'border-[#D9DFE7] bg-[#F2F4F7] text-[#0E1116]',
+  Assigned: 'border-[#B3CBFA] bg-[#E6EEFF] text-[#1D4FD8]',
+  'In Progress': 'border-[#F7C9A3] bg-[#FFF0E3] text-[#B8480A]',
+  'Verification Pending': 'border-[#0E1116] bg-[#FFD60A] text-[#0E1116]',
+  Resolved: 'border-[#A9DDBB] bg-[#E6F7EC] text-[#0F7A38]',
 }
 
 function getCategoryLabel(categoryId) {
@@ -167,48 +167,59 @@ export function CitizenIssuesPage() {
 
   return (
     <CitizenDashboardLayout issueCountOverride={incidents.length}>
-      <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+      {/* Hero-style Page Header */}
+      <div className="mb-7 flex flex-col justify-between gap-4 border-b-2 border-[#0E1116] pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-civic-blue">
-            Citizen Dashboard · Page 2
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
-            Reported Issue Status &amp; Timeline
+          <span className="cp-live">
+            <i />
+            Citizen Portal · Page 2
+          </span>
+          <h1 className="mt-4 text-3xl font-black tracking-tight text-[#0E1116] sm:text-4xl">
+            Reported Issue Status &amp; <span className="cp-hl">live timeline</span>.
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#3A4352]">
             Track live workflow states, unique grouped reporter counts, resolution evidence, and
             post-closure verification.
           </p>
         </div>
 
-        <Link
-          to="/report"
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white hover:bg-navy-800"
-        >
+        <Link to="/report" className="cp-btn p sm shrink-0">
           <Camera className="h-4 w-4" aria-hidden="true" />
           New Live Camera Report
         </Link>
       </div>
 
       {/* Computed KPI Strip */}
-      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <dt className="text-xs font-semibold text-slate-500">Tracked Issues</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-navy-900">{kpis.total}</dd>
+      <dl className="mb-7 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-white p-4 shadow-[4px_4px_0_#0E1116]">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#566070]">
+            Tracked Issues
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0E1116]">
+            {kpis.total}
+          </dd>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <dt className="text-xs font-semibold text-slate-500">Active in Queue</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-civic-blue">{kpis.active}</dd>
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#0E1116] p-4 text-white shadow-[4px_4px_0_#FFD60A]">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#AEB8C6]">
+            Active in Queue
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#FFD60A]">
+            {kpis.active}
+          </dd>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-          <dt className="text-xs font-semibold text-amber-900">Verification Pending</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-amber-800">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#FFF4B0] p-4 shadow-[4px_4px_0_#0E1116]">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0E1116]">
+            Verification Pending
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0E1116]">
             {kpis.pendingVerify}
           </dd>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-          <dt className="text-xs font-semibold text-emerald-900">Resolved</dt>
-          <dd className="mt-1 font-mono text-2xl font-extrabold text-emerald-800">
+        <div className="rounded-2xl border-2 border-[#0E1116] bg-[#E6F7EC] p-4 shadow-[4px_4px_0_#0E1116]">
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0F7A38]">
+            Resolved
+          </dt>
+          <dd className="mt-1.5 font-display text-3xl font-black tabular-nums text-[#0F7A38]">
             {kpis.resolved}
           </dd>
         </div>
@@ -217,7 +228,7 @@ export function CitizenIssuesPage() {
       {/* Filters & Search */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
-          className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           role="group"
           aria-label="Filter issues by status"
         >
@@ -227,10 +238,10 @@ export function CitizenIssuesPage() {
               type="button"
               aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`min-h-[40px] shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 cursor-pointer rounded-full border-2 px-3.5 py-1.5 font-mono text-[11.5px] font-semibold transition-all ${
                 statusFilter === status
-                  ? 'border-navy-900 bg-navy-900 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                  ? 'border-[#0E1116] bg-[#FFD60A] text-[#0E1116] shadow-[3px_3px_0_#0E1116]'
+                  : 'border-[#D9DFE7] bg-white text-[#566070] hover:border-[#0E1116] hover:bg-[#FFF4B0] hover:text-[#0E1116]'
               }`}
             >
               {status}
@@ -238,9 +249,9 @@ export function CitizenIssuesPage() {
           ))}
         </div>
 
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full sm:w-72">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0E1116]"
             aria-hidden="true"
           />
           <label htmlFor="issue-search" className="sr-only">
@@ -252,27 +263,24 @@ export function CitizenIssuesPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search CP-DEMO or category..."
-            className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400"
+            className="min-h-[44px] w-full rounded-xl border-2 border-[#0E1116] bg-white pl-10 pr-3 font-mono text-xs font-semibold text-[#0E1116] placeholder:text-[#566070] focus:bg-[#FFF4B0]/25 focus:outline-none"
           />
         </div>
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+        <div className="cp-card raised p-10 text-center text-sm font-semibold text-[#566070]">
           Loading reported issues...
         </div>
       ) : filteredIncidents.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-          <p className="font-display text-base font-bold text-navy-900">
+        <div className="cp-card raised p-10 text-center">
+          <p className="font-display text-lg font-black text-[#0E1116]">
             No matching reported issues found
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1.5 text-xs text-[#566070]">
             Adjust your filter or submit a new live camera report on Page 1.
           </p>
-          <Link
-            to="/report"
-            className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white"
-          >
+          <Link to="/report" className="cp-btn p sm mt-5">
             <Camera className="h-4 w-4" aria-hidden="true" />
             Report an Issue
           </Link>
@@ -280,7 +288,7 @@ export function CitizenIssuesPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left list: Issue Status Cards */}
-          <div ref={listTopRef} className="scroll-mt-32 space-y-3 lg:col-span-5">
+          <div ref={listTopRef} className="scroll-mt-36 space-y-3.5 lg:col-span-5">
             {filteredIncidents.map((item) => {
               const isSelected = selectedIncident?.id === item.id
               const stepIdx = Math.max(0, STATE_MACHINE_STEPS.indexOf(item.status))
@@ -289,77 +297,82 @@ export function CitizenIssuesPage() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectIssue(item.id)}
-                  className={`w-full cursor-pointer rounded-2xl border p-4 text-left transition-all ${
+                  className={`w-full cursor-pointer overflow-hidden rounded-[18px] text-left transition-all ${
                     isSelected
-                      ? 'border-navy-900 bg-white shadow-sm ring-1 ring-navy-900'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'border-2 border-[#0E1116] bg-white shadow-[5px_5px_0_#0E1116]'
+                      : 'border-[1.5px] border-[#D9DFE7] bg-white hover:border-[#0E1116]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-navy-900">
-                        {item.tracking_code}
-                      </span>
-                      {item.is_demo && (
-                        <span className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
-                          DEMO RECORD
+                  {isSelected && <div className="cp-hazard-bar" aria-hidden="true" />}
+                  <div className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-md border border-[#0E1116] bg-[#F2F4F7] px-2 py-0.5 font-mono text-xs font-bold text-[#0E1116]">
+                          {item.tracking_code}
                         </span>
-                      )}
-                    </div>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                        STATUS_BADGE[item.status] || STATUS_BADGE.Reported
-                      }`}
-                    >
-                      {item.status}
-                    </span>
-                  </div>
-
-                  <h2 className="mt-2 font-display text-base font-bold text-navy-900">
-                    {getCategoryLabel(item.category)}
-                  </h2>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-600">{item.description}</p>
-
-                  {/* 5-step status progress bar */}
-                  <div className="mt-3 grid grid-cols-5 gap-1" aria-hidden="true">
-                    {STATE_MACHINE_STEPS.map((st, idx) => (
-                      <div
-                        key={st}
-                        className={`h-1.5 rounded-full ${
-                          idx <= stepIdx
-                            ? item.status === 'Resolved'
-                              ? 'bg-emerald-600'
-                              : 'bg-navy-900'
-                            : 'bg-slate-200'
+                        {item.is_demo && (
+                          <span className="rounded border border-[#D9DFE7] bg-[#FAFBFC] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#566070]">
+                            DEMO RECORD
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`rounded-full border-[1.5px] px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                          STATUS_BADGE[item.status] || STATUS_BADGE.Reported
                         }`}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                    <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                      <Users className="h-3.5 w-3.5 text-civic-blue" aria-hidden="true" />
-                      {item.reporter_count} unique reporter{item.reporter_count === 1 ? '' : 's'}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {(item.evidence?.after_image_url || item.evidence?.afterPhotoUrl) && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                          Proof Photo
-                        </span>
-                      )}
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        Updated {formatTimestamp(item.updated_at)}
+                      >
+                        {item.status}
                       </span>
                     </div>
-                  </div>
-                  {(item.ward_name_or_number || item.ward_incharge) && (
-                    <p className="mt-2 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700">
-                      Ward: <strong className="text-navy-900">{item.ward_name_or_number}</strong>
-                      {item.ward_incharge ? ` · In-charge: ${item.ward_incharge}` : ''}
+
+                    <h2 className="mt-2.5 font-display text-[17px] font-extrabold text-[#0E1116]">
+                      {getCategoryLabel(item.category)}
+                    </h2>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#566070]">
+                      {item.description}
                     </p>
-                  )}
+
+                    {/* 5-step status progress bar */}
+                    <div className="mt-3.5 grid grid-cols-5 gap-1.5" aria-hidden="true">
+                      {STATE_MACHINE_STEPS.map((st, idx) => (
+                        <div
+                          key={st}
+                          className={`h-2 rounded-full ${
+                            idx <= stepIdx
+                              ? item.status === 'Resolved'
+                                ? 'bg-[#15A34A]'
+                                : 'border border-[#0E1116] bg-[#FFD60A]'
+                              : 'bg-[#E3E8EE]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#566070]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#0E1116]">
+                        <Users className="h-3.5 w-3.5 text-[#0E1116]" aria-hidden="true" />
+                        {item.reporter_count} unique reporter{item.reporter_count === 1 ? '' : 's'}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {(item.evidence?.after_image_url || item.evidence?.afterPhotoUrl) && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#A9DDBB] bg-[#E6F7EC] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0F7A38]">
+                            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                            Proof Photo
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 font-mono text-[10.5px]">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          Updated {formatTimestamp(item.updated_at)}
+                        </span>
+                      </div>
+                    </div>
+                    {(item.ward_name_or_number || item.ward_incharge) && (
+                      <p className="mt-2.5 truncate rounded-lg border border-[#D9DFE7] bg-[#F8F9FB] px-2.5 py-1.5 text-[11px] font-medium text-[#566070]">
+                        Ward: <strong className="text-[#0E1116]">{item.ward_name_or_number}</strong>
+                        {item.ward_incharge ? ` · In-charge: ${item.ward_incharge}` : ''}
+                      </p>
+                    )}
+                  </div>
                 </button>
               )
             })}
@@ -370,259 +383,283 @@ export function CitizenIssuesPage() {
             <section
               ref={detailRef}
               aria-labelledby="detail-heading"
-              className="scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-7"
+              className="cp-card raised scroll-mt-36 lg:col-span-7"
             >
-              <div className="mb-3 flex justify-end lg:hidden">
-                <button
-                  type="button"
-                  onClick={() =>
-                    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }
-                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-navy-900"
-                >
-                  <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                  Back to Issue List
-                </button>
-              </div>
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-extrabold text-civic-blue">
-                      {selectedIncident.tracking_code}
-                    </span>
-                    {selectedIncident.is_demo && (
-                      <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                        DEMO RECORD ({dataSource})
-                      </span>
-                    )}
-                  </div>
-                  <h2
-                    id="detail-heading"
-                    className="mt-1 font-display text-xl font-extrabold text-navy-900"
+              <div className="cp-hazard-bar" aria-hidden="true" />
+              <div className="p-4 sm:p-6">
+                <div className="mb-3 flex justify-end lg:hidden">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                    className="cp-btn g sm"
                   >
-                    {getCategoryLabel(selectedIncident.category)}
-                  </h2>
+                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    Back to Issue List
+                  </button>
                 </div>
 
-                <span
-                  className={`rounded-full border px-3 py-1 text-xs font-bold ${
-                    STATUS_BADGE[selectedIncident.status] || STATUS_BADGE.Reported
-                  }`}
-                >
-                  {selectedIncident.status}
-                </span>
-              </div>
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#D9DFE7] pb-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md border border-[#0E1116] bg-[#0E1116] px-2.5 py-0.5 font-mono text-xs font-bold text-[#FFD60A]">
+                        {selectedIncident.tracking_code}
+                      </span>
+                      {selectedIncident.is_demo && (
+                        <span className="rounded-full border border-[#D9DFE7] bg-[#F2F4F7] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#566070]">
+                          DEMO RECORD ({dataSource})
+                        </span>
+                      )}
+                    </div>
+                    <h2
+                      id="detail-heading"
+                      className="mt-2 font-display text-2xl font-black text-[#0E1116]"
+                    >
+                      {getCategoryLabel(selectedIncident.category)}
+                    </h2>
+                  </div>
 
-              <p className="mt-4 text-sm leading-relaxed text-slate-700">
-                {selectedIncident.description}
-              </p>
-
-              {/* Metadata Grid */}
-              <div className="mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    GPS Attendance
-                  </p>
-                  <p className="mt-1 flex items-center gap-1 font-mono text-xs font-semibold text-navy-900">
-                    <MapPin className="h-3.5 w-3.5 text-civic-blue" aria-hidden="true" />
-                    {Number(selectedIncident.lat).toFixed(4)},{' '}
-                    {Number(selectedIncident.lng).toFixed(4)}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-600">
-                    Source: {selectedIncident.location_source?.toUpperCase()}{' '}
-                    {selectedIncident.gps_accuracy ? `(±${selectedIncident.gps_accuracy}m)` : ''}
-                  </p>
+                  <span
+                    className={`rounded-full border-2 px-3 py-1 font-mono text-xs font-semibold ${
+                      STATUS_BADGE[selectedIncident.status] || STATUS_BADGE.Reported
+                    }`}
+                  >
+                    {selectedIncident.status}
+                  </span>
                 </div>
 
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Grouped Reporters
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-navy-900">
-                    {selectedIncident.reporter_count} unique citizen
-                    {selectedIncident.reporter_count === 1 ? '' : 's'}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-600">
-                    Severity: {selectedIncident.severity}/5
-                  </p>
-                </div>
+                <p className="mt-4 text-[14.5px] leading-relaxed text-[#3A4352]">
+                  {selectedIncident.description}
+                </p>
 
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Assigned Department
-                  </p>
-                  <p className="mt-1 text-xs font-bold text-navy-900">
-                    {selectedIncident.department || 'Pending Ward Triage'}
-                  </p>
-                </div>
-              </div>
+                {/* Metadata Grid matching Landing Page facts strip */}
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-[14px] border-[1.5px] border-[#D9DFE7] bg-[#FAFBFC] p-3.5">
+                    <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#566070]">
+                      GPS Attendance
+                    </p>
+                    <p className="mt-1.5 flex items-center gap-1 font-mono text-xs font-bold text-[#0E1116]">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0E1116]" aria-hidden="true" />
+                      {Number(selectedIncident.lat).toFixed(4)},{' '}
+                      {Number(selectedIncident.lng).toFixed(4)}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-[#566070]">
+                      Source: {selectedIncident.location_source?.toUpperCase()}{' '}
+                      {selectedIncident.gps_accuracy ? `(±${selectedIncident.gps_accuracy}m)` : ''}
+                    </p>
+                  </div>
 
-              <WardInfoSection
-                wardNameOrNumber={selectedIncident.ward_name_or_number}
-                wardIncharge={selectedIncident.ward_incharge}
-                wardInchargePhotoUrl={selectedIncident.ward_incharge_photo_url}
-              />
+                  <div className="rounded-[14px] border-[1.5px] border-[#D9DFE7] bg-[#FAFBFC] p-3.5">
+                    <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#566070]">
+                      Grouped Reporters
+                    </p>
+                    <p className="mt-1.5 text-sm font-extrabold text-[#0E1116]">
+                      {selectedIncident.reporter_count} unique citizen
+                      {selectedIncident.reporter_count === 1 ? '' : 's'}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-[#566070]">
+                      Severity: {selectedIncident.severity}/5
+                    </p>
+                  </div>
 
-              <AccountabilityShareSection
-                key={selectedIncident.id}
-                incident={selectedIncident}
-                getToken={getToken}
-                isClerkMode={isClerkMode}
-              />
-
-              {selectedIncident.image_preview_url && (
-                <div className="mt-5">
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Reported Issue Photo (Before)
-                  </p>
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                    <img
-                      src={selectedIncident.image_preview_url}
-                      alt={`Submitted evidence for ${selectedIncident.tracking_code}`}
-                      className="max-h-60 w-full object-contain"
-                    />
+                  <div className="rounded-[14px] border-[1.5px] border-[#D9DFE7] bg-[#FAFBFC] p-3.5">
+                    <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#566070]">
+                      Assigned Department
+                    </p>
+                    <p className="mt-1.5 text-xs font-extrabold text-[#0E1116]">
+                      {selectedIncident.department || 'Pending Ward Triage'}
+                    </p>
                   </div>
                 </div>
-              )}
 
-              {/* Proof-of-Resolution Evidence Box */}
-              {selectedIncident.evidence && (() => {
-                const proofPhotoUrl =
-                  selectedIncident.evidence.after_image_url ||
-                  selectedIncident.evidence.afterPhotoUrl
-                const verdictText = selectedIncident.evidence.verdict
-                  ? `${selectedIncident.evidence.verdict[0].toUpperCase()}${selectedIncident.evidence.verdict.slice(1)}`
-                  : 'Pending'
-                const hasDistance =
-                  selectedIncident.evidence.distance_from_incident_m !== null &&
-                  selectedIncident.evidence.distance_from_incident_m !== undefined
+                <div className="cp-detail-stack">
+                  <WardInfoSection
+                    wardNameOrNumber={selectedIncident.ward_name_or_number}
+                    wardIncharge={selectedIncident.ward_incharge}
+                    wardInchargePhotoUrl={selectedIncident.ward_incharge_photo_url}
+                  />
 
-                return (
-                  <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-950">
-                        <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                        Proof-of-Resolution Evidence
-                      </span>
-                      <span className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-emerald-900">
-                        Advisory: {verdictText}
+                  <AccountabilityShareSection
+                    key={selectedIncident.id}
+                    incident={selectedIncident}
+                    getToken={getToken}
+                    isClerkMode={isClerkMode}
+                  />
+                </div>
+
+                {selectedIncident.image_preview_url && (
+                  <div className="mt-5">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#566070]">
+                        Reported Issue Photo (Before)
+                      </p>
+                      <span className="rounded-md border border-[#0E1116] bg-[#FFD60A] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0E1116]">
+                        BEFORE
                       </span>
                     </div>
+                    <div className="overflow-hidden rounded-2xl border-2 border-[#0E1116] bg-[#0E1116]">
+                      <img
+                        src={selectedIncident.image_preview_url}
+                        alt={`Submitted evidence for ${selectedIncident.tracking_code}`}
+                        className="max-h-64 w-full object-contain"
+                      />
+                    </div>
+                  </div>
+                )}
 
-                    {proofPhotoUrl && (
-                      <div className="mt-3">
-                        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-                          Worker Proof-of-Resolution Photo (After)
+                {/* Proof-of-Resolution Evidence Box */}
+                {selectedIncident.evidence && (() => {
+                  const proofPhotoUrl =
+                    selectedIncident.evidence.after_image_url ||
+                    selectedIncident.evidence.afterPhotoUrl
+                  const verdictText = selectedIncident.evidence.verdict
+                    ? `${selectedIncident.evidence.verdict[0].toUpperCase()}${selectedIncident.evidence.verdict.slice(1)}`
+                    : 'Pending'
+                  const hasDistance =
+                    selectedIncident.evidence.distance_from_incident_m !== null &&
+                    selectedIncident.evidence.distance_from_incident_m !== undefined
+
+                  return (
+                    <div className="mt-5 rounded-2xl border-2 border-[#0E1116] bg-[#E6F7EC] p-4 shadow-[4px_4px_0_#0E1116]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-display text-sm font-extrabold text-[#0F7A38]">
+                          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                          Proof-of-Resolution Evidence
+                        </span>
+                        <span className="rounded-full border border-[#0E1116] bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F7A38]">
+                          Advisory: {verdictText}
+                        </span>
+                      </div>
+
+                      {proofPhotoUrl && (
+                        <div className="mt-3">
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0F7A38]">
+                              Worker Proof-of-Resolution Photo (After)
+                            </p>
+                            <span className="rounded-md border border-[#0E1116] bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-[#0F7A38]">
+                              AFTER · VERIFIED
+                            </span>
+                          </div>
+                          <div className="overflow-hidden rounded-xl border-2 border-[#0E1116] bg-[#0E1116]">
+                            <img
+                              src={proofPhotoUrl}
+                              alt={`Worker proof-of-resolution for ${selectedIncident.tracking_code}`}
+                              className="max-h-64 w-full object-contain"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <p className="mt-2.5 text-xs leading-relaxed font-medium text-[#0E1116]">
+                        {selectedIncident.evidence.reason}
+                      </p>
+
+                      {(selectedIncident.evidence.captured_at || hasDistance) && (
+                        <p className="mt-1.5 font-mono text-[11px] font-semibold text-[#0F7A38]">
+                          {selectedIncident.evidence.captured_at
+                            ? `Uploaded ${formatTimestamp(selectedIncident.evidence.captured_at)}`
+                            : ''}
+                          {selectedIncident.evidence.captured_at && hasDistance ? ' · ' : ''}
+                          {hasDistance
+                            ? `${selectedIncident.evidence.distance_from_incident_m}m from incident pin`
+                            : ''}
                         </p>
-                        <div className="overflow-hidden rounded-lg border border-emerald-200 bg-slate-900">
-                          <img
-                            src={proofPhotoUrl}
-                            alt={`Worker proof-of-resolution for ${selectedIncident.tracking_code}`}
-                            className="max-h-64 w-full object-contain"
+                      )}
+                    </div>
+                  )
+                })()}
+
+                {/* Chronological Audit Timeline */}
+                <div className="mt-6">
+                  <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#566070]">
+                    Incident Status Timeline
+                  </h3>
+                  <ol className="cp-tline mt-3.5 space-y-3.5">
+                    {(selectedIncident.events || []).map((ev, idx, arr) => {
+                      const isDone =
+                        selectedIncident.status === 'Resolved' || idx < arr.length - 1
+                      return (
+                        <li key={ev.id} className="cp-tline-item">
+                          <span
+                            className={`cp-tline-dot ${isDone ? 'is-done' : ''}`}
+                            aria-hidden="true"
                           />
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-display text-xs font-extrabold text-[#0E1116]">
+                              {ev.new_status || ev.event_type}
+                            </span>
+                            <span className="font-mono text-[11px] text-[#566070]">
+                              {formatTimestamp(ev.created_at)}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#566070]">{ev.note}</p>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </div>
+
+                {/* Post-Closure Citizen Feedback (F12) */}
+                {selectedIncident.status === 'Resolved' && (
+                  <div className="mt-6 border-t-2 border-dashed border-[#D9DFE7] pt-5">
+                    <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-[#0E1116]">
+                      <MessageSquare className="h-4 w-4 text-[#0E1116]" aria-hidden="true" />
+                      Citizen Post-Closure Confirmation (F12)
+                    </h3>
+                    {selectedIncident.feedback ? (
+                      <div className="mt-3 rounded-xl border-2 border-[#0E1116] bg-[#E6F7EC] p-3.5 text-xs font-medium text-[#0E1116]">
+                        <CheckCircle2
+                          className="mr-1.5 inline h-4 w-4 text-[#15A34A]"
+                          aria-hidden="true"
+                        />
+                        Feedback recorded:{' '}
+                        <strong>
+                          {selectedIncident.feedback.fixed
+                            ? 'Confirmed Fixed'
+                            : 'Requested Officer Review'}
+                        </strong>
+                        {selectedIncident.feedback.comment &&
+                          ` — "${selectedIncident.feedback.comment}"`}
+                      </div>
+                    ) : (
+                      <div className="mt-3 space-y-3">
+                        <label htmlFor="feedback-comment" className="sr-only">
+                          Optional feedback comment
+                        </label>
+                        <input
+                          id="feedback-comment"
+                          type="text"
+                          value={feedbackComment}
+                          onChange={(e) => setFeedbackComment(e.target.value)}
+                          placeholder="Optional comment on the completed repair..."
+                          className="min-h-[44px] w-full rounded-xl border-2 border-[#D9DFE7] bg-[#FAFBFC] px-3.5 py-2 text-xs text-[#0E1116] focus:border-[#0E1116] focus:bg-white focus:outline-none"
+                        />
+                        <div className="flex flex-wrap gap-2.5">
+                          <button
+                            type="button"
+                            disabled={feedbackSaving}
+                            onClick={() => handleFeedback(true)}
+                            className="cp-btn sm border-[#0E1116] bg-[#15A34A] text-white shadow-[3px_3px_0_#0E1116] hover:bg-[#0F7A38]"
+                          >
+                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            Confirm Fixed
+                          </button>
+                          <button
+                            type="button"
+                            disabled={feedbackSaving}
+                            onClick={() => handleFeedback(false)}
+                            className="cp-btn g sm"
+                          >
+                            Request Review
+                          </button>
                         </div>
                       </div>
                     )}
-
-                    <p className="mt-2 text-xs leading-relaxed text-emerald-900">
-                      {selectedIncident.evidence.reason}
-                    </p>
-
-                    {(selectedIncident.evidence.captured_at || hasDistance) && (
-                      <p className="mt-1.5 font-mono text-[11px] text-emerald-800">
-                        {selectedIncident.evidence.captured_at
-                          ? `Uploaded ${formatTimestamp(selectedIncident.evidence.captured_at)}`
-                          : ''}
-                        {selectedIncident.evidence.captured_at && hasDistance ? ' · ' : ''}
-                        {hasDistance
-                          ? `${selectedIncident.evidence.distance_from_incident_m}m from incident pin`
-                          : ''}
-                      </p>
-                    )}
                   </div>
-                )
-              })()}
-
-              {/* Chronological Audit Timeline */}
-              <div className="mt-6">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Incident Status Timeline
-                </h3>
-                <ol className="mt-3 space-y-3 border-l-2 border-slate-200 pl-4">
-                  {(selectedIncident.events || []).map((ev) => (
-                    <li key={ev.id} className="relative">
-                      <span
-                        className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-navy-900"
-                        aria-hidden="true"
-                      />
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-navy-900">
-                          {ev.new_status || ev.event_type}
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-500">
-                          {formatTimestamp(ev.created_at)}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-600">{ev.note}</p>
-                    </li>
-                  ))}
-                </ol>
+                )}
               </div>
-
-              {/* Post-Closure Citizen Feedback (F12) */}
-              {selectedIncident.status === 'Resolved' && (
-                <div className="mt-6 border-t border-slate-200 pt-5">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-navy-900">
-                    <MessageSquare className="h-4 w-4 text-civic-blue" aria-hidden="true" />
-                    Citizen Post-Closure Confirmation (F12)
-                  </h3>
-                  {selectedIncident.feedback ? (
-                    <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950">
-                      <CheckCircle2 className="mr-1.5 inline h-4 w-4 text-emerald-700" aria-hidden="true" />
-                      Feedback recorded:{' '}
-                      <strong>
-                        {selectedIncident.feedback.fixed
-                          ? 'Confirmed Fixed'
-                          : 'Requested Officer Review'}
-                      </strong>
-                      {selectedIncident.feedback.comment && ` — "${selectedIncident.feedback.comment}"`}
-                    </div>
-                  ) : (
-                    <div className="mt-3 space-y-3">
-                      <label htmlFor="feedback-comment" className="sr-only">
-                        Optional feedback comment
-                      </label>
-                      <input
-                        id="feedback-comment"
-                        type="text"
-                        value={feedbackComment}
-                        onChange={(e) => setFeedbackComment(e.target.value)}
-                        placeholder="Optional comment on the completed repair..."
-                        className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900"
-                      />
-                      <div className="flex flex-wrap gap-2.5">
-                        <button
-                          type="button"
-                          disabled={feedbackSaving}
-                          onClick={() => handleFeedback(true)}
-                          className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600"
-                        >
-                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          Confirm Fixed
-                        </button>
-                        <button
-                          type="button"
-                          disabled={feedbackSaving}
-                          onClick={() => handleFeedback(false)}
-                          className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
-                        >
-                          Request Review
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
             </section>
           )}
         </div>
