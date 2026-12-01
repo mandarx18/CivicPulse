@@ -1,0 +1,15 @@
+{
+  "methodology": "Majority-class baseline: predict \"other\" for every image without inspecting pixels, filenames, or folders.",
+  "totalImages": 61,
+  "baseline": {
+    "prediction": "other",
+    "correct": 21,
+    "accuracy": 0.3443
+  },
+  "gemini": {
+    "correct": 61,
+    "accuracy": 1
+  },
+  "improvementPercentagePoints": 65.57,
+  "accuracyMultiplier": 2.9
+}
