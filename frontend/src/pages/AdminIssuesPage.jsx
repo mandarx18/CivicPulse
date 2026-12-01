@@ -1,0 +1,680 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  MapPin,
+  RotateCcw,
+  Save,
+  Search,
+  ShieldAlert,
+  UserPlus,
+  Users,
+} from 'lucide-react'
+import { AdminDashboardLayout } from '../components/AdminDashboardLayout'
+import { useCivicAuth } from '../auth/authContext'
+import { ISSUE_CATEGORIES, SEVERITY_RUBRIC, STATE_MACHINE_STEPS } from '../features/priority'
+import {
+  SEEDED_WORKERS,
+  fetchAdminIncidents,
+  patchAdminIncident,
+  reviewIncidentEvidence,
+} from '../features/adminStore'
+
+const ALL_CATEGORIES = [
+  ...ISSUE_CATEGORIES,
+  {
+    id: 'other',
+    label: 'Other Civic Hazard',
+    defaultSeverity: 2,
+    department: 'General Municipal Operations',
+  },
+]
+
+const STATUS_BADGE = {
+  Reported: 'border-slate-300 bg-slate-100 text-slate-800',
+  Assigned: 'border-sky-200 bg-sky-50 text-sky-900',
+  'In Progress': 'border-amber-300 bg-amber-50 text-amber-900',
+  'Verification Pending': 'border-amber-400 bg-amber-100 text-amber-950',
+  Resolved: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+}
+
+const TIER_COLORS = {
+  Critical: '#DC2626',
+  High: '#D97706',
+  Normal: '#15803D',
+}
+
+function getCategoryLabel(categoryId) {
+  return ALL_CATEGORIES.find((c) => c.id === categoryId)?.label || 'Other Civic Hazard'
+}
+
+export function AdminIssuesPage() {
+  const { mode, getToken } = useCivicAuth()
+  const isClerkMode = mode === 'clerk'
+
+  const [incidents, setIncidents] = useState([])
+  const [dataSource, setDataSource] = useState('local-demo')
+  const [loading, setLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedId, setSelectedId] = useState(null)
+
+  const [editCategory, setEditCategory] = useState('')
+  const [editSeverity, setEditSeverity] = useState(3)
+  const [overrideReason, setOverrideReason] = useState('')
+  const [savingTriage, setSavingTriage] = useState(false)
+
+  const [reviewReason, setReviewReason] = useState('')
+  const [reviewError, setReviewError] = useState('')
+  const [reviewing, setReviewing] = useState(false)
+  const [actionMessage, setActionMessage] = useState('')
+
+  const syncFormFromIncident = useCallback((inc) => {
+    if (!inc) return
+    setEditCategory(inc.category || 'pothole')
+    setEditSeverity(inc.severity || 3)
+    setOverrideReason(inc.override_reason || '')
+    setReviewReason('')
+    setReviewError('')
+  }, [])
+
+  const applyIncidents = useCallback(
+    (res, preferredId = null) => {
+      setIncidents(res.items)
+      setDataSource(res.source)
+      setSelectedId((prev) => {
+        const targetId =
+          (preferredId && res.items.some((i) => i.id === preferredId) && preferredId) ||
+          (prev && res.items.some((i) => i.id === prev) && prev) ||
+          res.items[0]?.id ||
+          null
+        const selectedObj = res.items.find((i) => i.id === targetId)
+        syncFormFromIncident(selectedObj)
+        return targetId
+      })
+      setLoading(false)
+    },
+    [syncFormFromIncident]
+  )
+
+  useEffect(() => {
+    let active = true
+    fetchAdminIncidents({ getToken, isClerkMode }).then((res) => {
+      if (active) applyIncidents(res)
+    })
+    return () => {
+      active = false
+    }
+  }, [getToken, isClerkMode, applyIncidents])
+
+  const filteredIncidents = useMemo(() => {
+    return incidents.filter((item) => {
+      const matchesStatus = statusFilter === 'All' || item.status === statusFilter
+      const matchesCat = categoryFilter === 'all' || item.category === categoryFilter
+      const q = searchQuery.trim().toLowerCase()
+      const matchesSearch =
+        !q ||
+        item.tracking_code?.toLowerCase().includes(q) ||
+        getCategoryLabel(item.category).toLowerCase().includes(q) ||
+        item.description?.toLowerCase().includes(q)
+      return matchesStatus && matchesCat && matchesSearch
+    })
+  }, [incidents, statusFilter, categoryFilter, searchQuery])
+
+  const selectedIncident = useMemo(
+    () =>
+      filteredIncidents.find((i) => i.id === selectedId) ||
+      incidents.find((i) => i.id === selectedId) ||
+      filteredIncidents[0] ||
+      null,
+    [filteredIncidents, incidents, selectedId]
+  )
+
+  const handleSelectIncident = (item) => {
+    setSelectedId(item.id)
+    setActionMessage('')
+    syncFormFromIncident(item)
+  }
+
+  const kpis = useMemo(() => {
+    const total = incidents.length
+    const unassigned = incidents.filter((i) => i.status === 'Reported').length
+    const critical = incidents.filter(
+      (i) => i.status !== 'Resolved' && (i.priority?.tier === 'Critical' || i.severity === 5)
+    ).length
+    const pendingVerify = incidents.filter((i) => i.status === 'Verification Pending').length
+    const resolved = incidents.filter((i) => i.status === 'Resolved').length
+    return { total, unassigned, critical, pendingVerify, resolved }
+  }, [incidents])
+
+  const mapCenter = useMemo(() => {
+    if (selectedIncident?.lat && selectedIncident?.lng) {
+      return [selectedIncident.lat, selectedIncident.lng]
+    }
+    return [28.6139, 77.209]
+  }, [selectedIncident])
+
+  const handleSaveTriage = async (e) => {
+    e.preventDefault()
+    if (!selectedIncident || savingTriage) return
+    setSavingTriage(true)
+    setActionMessage('')
+    try {
+      await patchAdminIncident({
+        incidentId: selectedIncident.id,
+        category: editCategory,
+        severity: Number(editSeverity),
+        overrideReason,
+        getToken,
+        isClerkMode,
+      })
+      const refreshed = await fetchAdminIncidents({ getToken, isClerkMode })
+      applyIncidents(refreshed, selectedIncident.id)
+      setActionMessage(`Updated triage & 40:30:30 score for ${selectedIncident.tracking_code}.`)
+    } finally {
+      setSavingTriage(false)
+    }
+  }
+
+  const handleEvidenceReview = async (decision) => {
+    if (!selectedIncident || reviewing) return
+    if (decision === 'reopen' && !reviewReason.trim()) {
+      setReviewError('A mandatory reason is required when reopening an incident.')
+      return
+    }
+    setReviewError('')
+    setReviewing(true)
+    setActionMessage('')
+    try {
+      await reviewIncidentEvidence({
+        incidentId: selectedIncident.id,
+        evidenceId: selectedIncident.evidence?.id || 'evd-manual',
+        decision,
+        reason: reviewReason,
+        getToken,
+        isClerkMode,
+      })
+      const refreshed = await fetchAdminIncidents({ getToken, isClerkMode })
+      applyIncidents(refreshed, selectedIncident.id)
+      setActionMessage(
+        decision === 'approve'
+          ? `Approved closure for ${selectedIncident.tracking_code} (Resolved).`
+          : `Reopened ${selectedIncident.tracking_code} to In Progress.`
+      )
+    } finally {
+      setReviewing(false)
+    }
+  }
+
+  return (
+    <AdminDashboardLayout issueCount={incidents.length} workerCount={SEEDED_WORKERS.length}>
+      <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-civic-blue">
+            Admin Dashboard · Page 1
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
+            All Citizen Reported Issues &amp; Ranked Triage
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Live queue synced from Citizen Dashboard reports, ranked by the 40:30:30 priority
+            formula. Inspect any issue or jump to the Workers page to assign a crew.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-slate-600">
+            Source: {dataSource === 'api' ? 'Live Flask API' : 'Synced Citizen Store'}
+          </span>
+          <Link
+            to="/admin/workers"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white hover:bg-navy-800"
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Manage Workers &amp; Assign
+          </Link>
+        </div>
+      </div>
+
+      {/* Computed KPI Strip */}
+      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <dt className="text-xs font-semibold text-slate-500">All Citizen Issues</dt>
+          <dd className="mt-1 font-mono text-2xl font-extrabold text-navy-900">{kpis.total}</dd>
+        </div>
+        <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
+          <dt className="text-xs font-semibold text-sky-900">Unassigned (Reported)</dt>
+          <dd className="mt-1 font-mono text-2xl font-extrabold text-civic-blue">
+            {kpis.unassigned}
+          </dd>
+        </div>
+        <div className="rounded-xl border border-red-200 bg-red-50/70 p-4">
+          <dt className="text-xs font-semibold text-red-900">Critical Priority</dt>
+          <dd className="mt-1 font-mono text-2xl font-extrabold text-red-700">{kpis.critical}</dd>
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+          <dt className="text-xs font-semibold text-amber-900">Verification Pending</dt>
+          <dd className="mt-1 font-mono text-2xl font-extrabold text-amber-800">
+            {kpis.pendingVerify}
+          </dd>
+        </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+          <dt className="text-xs font-semibold text-emerald-900">Resolved</dt>
+          <dd className="mt-1 font-mono text-2xl font-extrabold text-emerald-800">
+            {kpis.resolved}
+          </dd>
+        </div>
+      </dl>
+
+      {/* Filters & Search */}
+      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+          {['All', ...STATE_MACHINE_STEPS].map((status) => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={statusFilter === status}
+              onClick={() => setStatusFilter(status)}
+              className={`min-h-[38px] cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                statusFilter === status
+                  ? 'border-navy-900 bg-navy-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {status}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label htmlFor="admin-cat-filter" className="sr-only">
+            Filter by category
+          </label>
+          <select
+            id="admin-cat-filter"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-navy-900"
+          >
+            <option value="all">All Categories</option>
+            {ALL_CATEGORIES.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
+
+          <div className="relative w-full sm:w-56">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <label htmlFor="admin-search" className="sr-only">
+              Search citizen issues
+            </label>
+            <input
+              id="admin-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search code or issue..."
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-900"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Synchronized Single-Marker Incident Map */}
+      <section
+        aria-label="Synchronized incident priority map"
+        className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 text-xs">
+          <span className="font-bold text-navy-900">
+            Synchronized Incident Map (1 marker per grouped incident)
+          </span>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-red-600" aria-hidden="true" /> Critical
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-600" aria-hidden="true" /> High
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-700" aria-hidden="true" /> Normal
+            </span>
+          </div>
+        </div>
+        <div className="h-64 w-full">
+          <MapContainer center={mapCenter} zoom={14} className="h-full w-full" scrollWheelZoom={false}>
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            {filteredIncidents.map((item) => {
+              const color = TIER_COLORS[item.priority?.tier] || TIER_COLORS.Normal
+              const isSelected = selectedIncident?.id === item.id
+              return (
+                <CircleMarker
+                  key={item.id}
+                  center={[item.lat, item.lng]}
+                  radius={isSelected ? 11 : 8}
+                  pathOptions={{
+                    color: isSelected ? '#0F172A' : color,
+                    fillColor: color,
+                    fillOpacity: 0.85,
+                    weight: isSelected ? 3 : 1.5,
+                  }}
+                  eventHandlers={{
+                    click: () => handleSelectIncident(item),
+                  }}
+                >
+                  <Popup>
+                    <div className="text-xs">
+                      <strong>{item.tracking_code}</strong> · {item.status}
+                      <br />
+                      {getCategoryLabel(item.category)} ({item.priority?.total}/100)
+                    </div>
+                  </Popup>
+                </CircleMarker>
+              )
+            })}
+          </MapContainer>
+        </div>
+      </section>
+
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+          Loading citizen issues...
+        </div>
+      ) : filteredIncidents.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+          No citizen issues match the selected filters.
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Left Ranked Queue */}
+          <div className="space-y-3 lg:col-span-6">
+            {filteredIncidents.map((item) => {
+              const isSelected = selectedIncident?.id === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectIncident(item)}
+                  className={`w-full cursor-pointer rounded-2xl border p-4 text-left transition-all ${
+                    isSelected
+                      ? 'border-navy-900 bg-white shadow-sm ring-1 ring-navy-900'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-extrabold text-civic-blue">
+                        {item.tracking_code}
+                      </span>
+                      <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-navy-900">
+                        Score {item.priority?.total} ({item.priority?.tier})
+                      </span>
+                    </div>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                        STATUS_BADGE[item.status] || STATUS_BADGE.Reported
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+
+                  <h2 className="mt-2 font-display text-base font-bold text-navy-900">
+                    {getCategoryLabel(item.category)}
+                  </h2>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-600">{item.description}</p>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5 text-civic-blue" aria-hidden="true" />
+                      {item.reporter_count} unique reporter{item.reporter_count === 1 ? '' : 's'}
+                    </span>
+                    <span className="font-semibold text-navy-900">
+                      {item.assigned_worker_name
+                        ? `Assigned: ${item.assigned_worker_name}`
+                        : 'Unassigned — needs crew'}
+                    </span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Right Inspector & Triage Controls */}
+          {selectedIncident && (
+            <section
+              aria-labelledby="admin-detail-heading"
+              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-6"
+            >
+              {actionMessage && (
+                <div
+                  role="status"
+                  className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-900"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{actionMessage}</span>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                  <span className="font-mono text-sm font-extrabold text-civic-blue">
+                    {selectedIncident.tracking_code}
+                  </span>
+                  <h2
+                    id="admin-detail-heading"
+                    className="mt-1 font-display text-xl font-extrabold text-navy-900"
+                  >
+                    {getCategoryLabel(selectedIncident.category)}
+                  </h2>
+                </div>
+                <Link
+                  to={`/admin/workers?issueId=${selectedIncident.id}`}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-navy-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-navy-800"
+                >
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  {selectedIncident.assigned_worker_name ? 'Reassign Worker' : 'Assign Worker'}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <p className="mt-3 text-sm text-slate-700">{selectedIncident.description}</p>
+
+              {/* Location & Priority Breakdown */}
+              <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+                <div className="text-xs">
+                  <p className="font-bold uppercase tracking-wider text-slate-500">Location &amp; Crew</p>
+                  <p className="mt-1 flex items-center gap-1 font-mono font-semibold text-navy-900">
+                    <MapPin className="h-3.5 w-3.5 text-civic-blue" aria-hidden="true" />
+                    {Number(selectedIncident.lat).toFixed(5)},{' '}
+                    {Number(selectedIncident.lng).toFixed(5)}
+                  </p>
+                  <p className="mt-1 text-slate-600">
+                    Assigned:{' '}
+                    <strong className="text-navy-900">
+                      {selectedIncident.assigned_worker_name || 'Unassigned'}
+                    </strong>
+                  </p>
+                </div>
+
+                <div className="text-xs">
+                  <p className="font-bold uppercase tracking-wider text-slate-500">
+                    40:30:30 Score ({selectedIncident.priority?.total}/100)
+                  </p>
+                  <p className="mt-1 font-mono text-slate-700">
+                    Sev {selectedIncident.priority?.severityPoints} + Rep{' '}
+                    {selectedIncident.priority?.reporterPoints} + Age{' '}
+                    {selectedIncident.priority?.agingPoints}
+                  </p>
+                  <p className="mt-1 text-slate-600">
+                    {selectedIncident.reporter_count} unique reporters ·{' '}
+                    {selectedIncident.waiting_days}d waiting
+                  </p>
+                </div>
+              </div>
+
+              {selectedIncident.image_preview_url && (
+                <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+                  <img
+                    src={selectedIncident.image_preview_url}
+                    alt={`Citizen submission for ${selectedIncident.tracking_code}`}
+                    className="max-h-52 w-full object-contain"
+                  />
+                </div>
+              )}
+
+              {/* Category & Severity Correction Form */}
+              <form
+                onSubmit={handleSaveTriage}
+                className="mt-5 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+              >
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-navy-900">
+                  <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                  Triage Correction &amp; Severity Override
+                </p>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="admin-edit-cat" className="block text-xs font-semibold text-slate-700">
+                      Category
+                    </label>
+                    <select
+                      id="admin-edit-cat"
+                      value={editCategory}
+                      onChange={(e) => setEditCategory(e.target.value)}
+                      className="mt-1 min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-navy-900"
+                    >
+                      {ALL_CATEGORIES.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="admin-edit-sev" className="block text-xs font-semibold text-slate-700">
+                      Severity (1–5 Rubric)
+                    </label>
+                    <select
+                      id="admin-edit-sev"
+                      value={editSeverity}
+                      onChange={(e) => setEditSeverity(Number(e.target.value))}
+                      className="mt-1 min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-navy-900"
+                    >
+                      {[1, 2, 3, 4, 5].map((sev) => (
+                        <option key={sev} value={sev}>
+                          {sev} — {SEVERITY_RUBRIC[sev]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="admin-override-reason" className="block text-xs font-semibold text-slate-700">
+                    Override / Audit Reason (optional unless Severity 5)
+                  </label>
+                  <input
+                    id="admin-override-reason"
+                    type="text"
+                    value={overrideReason}
+                    onChange={(e) => setOverrideReason(e.target.value)}
+                    placeholder="e.g., School crossing hazard override"
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingTriage}
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-navy-900 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-100"
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  {savingTriage ? 'Saving...' : 'Save Triage Update'}
+                </button>
+              </form>
+
+              {/* Proof-of-Resolution Officer Review */}
+              {selectedIncident.status === 'Verification Pending' && (
+                <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                  <p className="text-xs font-extrabold text-amber-950">
+                    Proof-of-Resolution Awaiting Officer Decision
+                  </p>
+                  <p className="mt-1 text-xs text-amber-900">
+                    Advisory verdict:{' '}
+                    <strong>{selectedIncident.evidence?.verdict || 'Pending'}</strong> —{' '}
+                    {selectedIncident.evidence?.reason || 'Review submitted worker evidence.'}
+                  </p>
+
+                  {selectedIncident.evidence?.after_image_url && (
+                    <div className="mt-3 overflow-hidden rounded-lg border border-amber-200 bg-slate-900">
+                      <img
+                        src={selectedIncident.evidence.after_image_url}
+                        alt="Worker after-resolution evidence"
+                        className="max-h-48 w-full object-contain"
+                      />
+                    </div>
+                  )}
+
+                  <div className="mt-3">
+                    <label htmlFor="review-reason" className="block text-xs font-semibold text-amber-950">
+                      Review Note / Reopen Reason (required to reopen)
+                    </label>
+                    <input
+                      id="review-reason"
+                      type="text"
+                      value={reviewReason}
+                      onChange={(e) => setReviewReason(e.target.value)}
+                      placeholder="Confirm clean site or explain why reopening..."
+                      className="mt-1 min-h-[40px] w-full rounded-lg border border-amber-300 bg-white px-3 text-xs text-slate-900"
+                    />
+                  </div>
+
+                  {reviewError && (
+                    <p role="alert" className="mt-2 flex items-center gap-1 text-xs font-bold text-red-700">
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      {reviewError}
+                    </p>
+                  )}
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={reviewing}
+                      onClick={() => handleEvidenceReview('approve')}
+                      className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600"
+                    >
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      Approve &amp; Mark Resolved
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reviewing}
+                      onClick={() => handleEvidenceReview('reopen')}
+                      className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-800 hover:bg-red-50"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      Reopen to In Progress
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+    </AdminDashboardLayout>
+  )
+}
