@@ -36,7 +36,22 @@ async function authenticate(req, required) {
     }
 
     if (!roles.has(role)) throw new AppError(403, 'Invalid account role');
-    req.auth = { userId: payload.sub, role, metadata };
+    const primaryEmail =
+      clerkUser.email_addresses?.find((item) => item.id === clerkUser.primary_email_address_id)?.email_address ??
+      clerkUser.email_addresses?.[0]?.email_address ??
+      null;
+    const primaryPhone =
+      clerkUser.phone_numbers?.find((item) => item.id === clerkUser.primary_phone_number_id)?.phone_number ??
+      clerkUser.phone_numbers?.[0]?.phone_number ??
+      null;
+    const fullName = [clerkUser.first_name, clerkUser.last_name].filter(Boolean).join(' ').trim();
+    const displayName =
+      fullName ||
+      metadata.name ||
+      clerkUser.username ||
+      (primaryEmail ? primaryEmail.split('@')[0] : null) ||
+      'Civic User';
+    req.auth = { userId: payload.sub, role, metadata, name: displayName, phone: primaryPhone };
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(401, 'Invalid or expired token');
